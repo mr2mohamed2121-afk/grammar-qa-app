@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'firebase_options.dart';
 import 'splash_screen.dart';
 import 'core/theme/app_theme.dart';
@@ -89,11 +89,9 @@ class _AppNavigatorState extends State<AppNavigator> {
       return SplashScreen(onComplete: _onSplashComplete);
     }
 
-    // After splash, check auth state
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        // While checking auth state, show loading
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(
@@ -104,12 +102,10 @@ class _AppNavigatorState extends State<AppNavigator> {
           );
         }
 
-        // If user is logged in, show HomeScreen
         if (snapshot.hasData && snapshot.data != null) {
           return const HomeScreen();
         }
 
-        // If user is NOT logged in, show LoginScreen
         return const LoginScreen();
       },
     );
