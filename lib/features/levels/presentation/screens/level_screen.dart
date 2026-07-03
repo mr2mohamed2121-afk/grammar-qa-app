@@ -11,7 +11,7 @@ class LevelScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: BlocBuilder<LevelsBloc, LevelsState>(  // ✅ مع النوع
+      body: BlocBuilder<LevelsBloc, LevelsState>( // ✅ مع النوع
         builder: (context, state) {
           if (state is LevelsLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -31,7 +31,7 @@ class LevelScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: () {
-                      // ✅ استخدم context.read<LevelsBloc>()
+                      // ✅ استخدم context.read()
                       context.read<LevelsBloc>().add(const LoadLevels(userPoints: 0));
                     },
                     child: const Text('إعادة المحاولة'),
@@ -134,7 +134,8 @@ class LevelScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => LessonsScreen(level: level),
+                  // ✅ FIXED: شلت parameter "level" لأن LessonsScreen مبيستقبلش
+                  builder: (context) => const LessonsScreen(),
                 ),
               );
             }
@@ -270,7 +271,7 @@ class LevelScreen extends StatelessWidget {
                                     value: level.progress,
                                     backgroundColor: Colors.grey[200],
                                     valueColor:
-                                        AlwaysStoppedAnimation(levelColor),
+                                        AlwaysStoppedAnimation<Color>(levelColor),
                                     minHeight: 6,
                                   ),
                                 ),
