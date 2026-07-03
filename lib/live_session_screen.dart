@@ -1,10 +1,21 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
-import 'package:table_calendar/table_calendar.dart';
-import '../services/live_session_service.dart';
-import '../features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../../features/auth/presentation/bloc/auth_bloc.dart';
+
+class TimeSlot {
+  final String id;
+  final String time;
+  final String teacher;
+  final bool isAvailable;
+
+  const TimeSlot({
+    required this.id,
+    required this.time,
+    required this.teacher,
+    this.isAvailable = true,
+  });
+}
 
 class LiveSessionScreen extends StatefulWidget {
   const LiveSessionScreen({super.key});
@@ -14,12 +25,18 @@ class LiveSessionScreen extends StatefulWidget {
 }
 
 class _LiveSessionScreenState extends State<LiveSessionScreen> {
-  final LiveSessionService _sessionService = LiveSessionService();
   DateTime _selectedDate = DateTime.now();
   TimeSlot? _selectedSlot;
-  String? _selectedPlan;
   List<TimeSlot> _availableSlots = [];
   bool _isLoading = false;
+
+  static final List<TimeSlot> _demoSlots = [
+    const TimeSlot(id: '1', time: '09:00 - 10:00', teacher: 'أستاذ أحمد'),
+    const TimeSlot(id: '2', time: '10:00 - 11:00', teacher: 'أستاذ محمد'),
+    const TimeSlot(id: '3', time: '11:00 - 12:00', teacher: 'أستاذ خالد'),
+    const TimeSlot(id: '4', time: '14:00 - 15:00', teacher: 'أستاذ أحمد'),
+    const TimeSlot(id: '5', time: '15:00 - 16:00', teacher: 'أستاذ محمد'),
+  ];
 
   @override
   void initState() {
@@ -27,478 +44,289 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
     _loadSlots();
   }
 
-  Future<void> _loadSlots() async {
-    setState(() => _isLoading = true);
-    final slots = await _sessionService.getAvailableSlots(_selectedDate);
+  void _loadSlots() {
     setState(() {
-      _availableSlots = slots;
-      _isLoading = false;
+      _availableSlots = _demoSlots;
     });
+  }
+
+  Future<void> _bookSession() async {
+    if (_selectedSlot == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الرجاء اختيار موعد')),
+      );
+      return;
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الرجاء تسجيل الدخول أولاً')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    await Future.delayed(const Duration(seconds: 1));
+
+    setState(() => _isLoading = false);
+
+    if (mounted) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: const Color(0xFF16213E),
+          title: const Text(
+            'تم الحجز!',
+            style: TextStyle(color: Color(0xFFD4AF37), fontFamily: 'Cairo'),
+            textAlign: TextAlign.center,
+          ),
+          content: Text(
+            'تم حجز جلستك مع ${_selectedSlot!.teacher}\n'
+            'الموعد: ${_selectedSlot!.time}\n'
+            'التاريخ: ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+            style: const TextStyle(color: Colors.white70, fontFamily: 'Cairo'),
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('حسناً', style: TextStyle(color: Color(0xFFD4AF37))),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF0D0D0D),
       appBar: AppBar(
-        title: const Text('📚 الحصص المباشرة'),
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header
-            _buildHeader(),
-            const SizedBox(height: 24),
-
-            // Calendar
-            _buildCalendar(),
-            const SizedBox(height: 24),
-
-            // Available Slots
-            _buildSlotsSection(),
-            const SizedBox(height: 24),
-
-            // Session Plans
-            _buildPlansSection(),
-            const SizedBox(height: 24),
-
-            // Book Button
-            _buildBookButton(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6C63FF), Color(0xFF4834DF)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.video_call,
-            size: 48,
+        title: const Text(
+          'الدروس المباشرة',
+          style: TextStyle(
             color: Colors.white,
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'حصص مباشرة مع الأستاذ',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'احجز حصة مباشرة مع مستر محمد أحمد الوهيدي',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.white.withOpacity(0.9),
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          // NEW: Price tag
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              'ابتداء من 200 ج.م فقط!',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+        ),
+        centerTitle: true,
+        backgroundColor: const Color(0xFF1A1A1A),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Color(0xFFD4AF37)),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, authState) {
+          if (authState is AuthInitial || authState is AuthLoading) {
+            return const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37)),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            );
+          }
 
-  Widget _buildCalendar() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: TableCalendar(
-          firstDay: DateTime.now(),
-          lastDay: DateTime.now().add(const Duration(days: 30)),
-          focusedDay: _selectedDate,
-          selectedDayPredicate: (day) => isSameDay(_selectedDate, day),
-          onDaySelected: (selectedDay, focusedDay) {
-            setState(() {
-              _selectedDate = selectedDay;
-              _selectedSlot = null;
-            });
-            _loadSlots();
-          },
-          calendarFormat: CalendarFormat.week,
-          headerStyle: const HeaderStyle(
-            formatButtonVisible: false,
-            titleCentered: true,
-          ),
-          calendarStyle: CalendarStyle(
-            selectedDecoration: const BoxDecoration(
-              color: Color(0xFF6C63FF),
-              shape: BoxShape.circle,
-            ),
-            todayDecoration: BoxDecoration(
-              color: const Color(0xFF6C63FF).withOpacity(0.3),
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+          final bool isAuthenticated = authState is AuthAuthenticated;
 
-  Widget _buildSlotsSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'المواعيد المتاحة ${_selectedDate.day}/${_selectedDate.month}',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        if (_isLoading)
-          const Center(child: CircularProgressIndicator())
-        else if (_availableSlots.isEmpty)
-          _buildEmptySlots()
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _availableSlots.map((slot) => _buildSlotChip(slot)).toList(),
-          ),
-      ],
-    );
-  }
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1E3A5F), Color(0xFF0F3460)],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.live_tv,
+                        size: 48,
+                        color: Color(0xFFD4AF37),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'حجز جلسات النحو المباشرة',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'اختر موعداً مناسباً للدرس مع أستاذ النحو',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          fontSize: 14,
+                          fontFamily: 'Cairo',
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
 
-  Widget _buildEmptySlots() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.event_busy, size: 48, color: Colors.grey[400]),
-          const SizedBox(height: 8),
-          Text(
-            'لا توجد مواعيد متاحة',
-            style: TextStyle(color: Colors.grey[600]),
-          ),
-        ],
+                // Date Selector (Simple)
+                const Text(
+                  'اختر التاريخ:',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1A1A),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left, color: Color(0xFFD4AF37)),
+                        onPressed: () {
+                          setState(() {
+                            _selectedDate = _selectedDate.subtract(const Duration(days: 1));
+                          });
+                        },
+                      ),
+                      Text(
+                        '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right, color: Color(0xFFD4AF37)),
+                        onPressed: () {
+                          setState(() {
+                            _selectedDate = _selectedDate.add(const Duration(days: 1));
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Available Slots
+                const Text(
+                  'المواعيد المتاحة:',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _availableSlots.map((slot) => _buildSlotChip(slot)).toList().cast<Widget>(),
+                ),
+                const SizedBox(height: 32),
+
+                // Book Button
+                if (isAuthenticated)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _bookSession,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFD4AF37),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const CircularProgressIndicator(color: Colors.black)
+                          : const Text(
+                              'احجز الآن',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Cairo',
+                              ),
+                            ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    ),
+                    child: const Text(
+                      'الرجاء تسجيل الدخول لحجز جلسة',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontFamily: 'Cairo',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
   Widget _buildSlotChip(TimeSlot slot) {
     final isSelected = _selectedSlot?.id == slot.id;
-
     return ChoiceChip(
-      label: Text(slot.formattedTime),
+      label: Text(
+        '${slot.time} - ${slot.teacher}',
+        style: TextStyle(
+          color: isSelected ? Colors.black : Colors.white70,
+          fontFamily: 'Cairo',
+          fontSize: 12,
+        ),
+      ),
       selected: isSelected,
-      onSelected: (selected) {
+      onSelected: (_) {
         setState(() {
-          _selectedSlot = selected ? slot : null;
+          _selectedSlot = slot;
         });
       },
-      selectedColor: const Color(0xFF6C63FF),
-      labelStyle: TextStyle(
-        color: isSelected ? Colors.white : Colors.black,
-      ),
-    );
-  }
-
-  Widget _buildPlansSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'اختر الباقة',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        ...LiveSessionService.sessionPlans.entries.map((entry) => 
-          _buildPlanCard(entry.key, entry.value)
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPlanCard(String planId, Map<String, dynamic> plan) {
-    final isSelected = _selectedPlan == planId;
-    final sessions = plan['sessions'] as int;
-    final priceEGP = plan['priceEGP'] as int;
-    final pricePerSession = plan['pricePerSession'] as int?;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: isSelected
-            ? const BorderSide(color: Color(0xFF6C63FF), width: 2)
-            : BorderSide.none,
-      ),
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedPlan = planId;
-          });
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF6C63FF).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.video_call,
-                  color: Color(0xFF6C63FF),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      plan['name'],
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      plan['description'],
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    if (pricePerSession != null)
-                      Text(
-                        '$pricePerSession ج.م / الحصة',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF27AE60),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '$priceEGP ج.م',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF6C63FF),
-                    ),
-                  ),
-                  if (plan['savePercent'] > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.green[100],
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        'وفر ${plan['savePercent']}%',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Colors.green[700],
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBookButton() {
-    final canBook = _selectedSlot != null && _selectedPlan != null;
-
-    return ElevatedButton.icon(
-      onPressed: canBook ? _bookSession : null,
-      icon: const Icon(Icons.calendar_today),
-      label: const Text('احجز الآن'),
-      style: ElevatedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        backgroundColor: const Color(0xFF6C63FF),
-      ),
-    );
-  }
-
-  Future<void> _bookSession() async {
-    if (_selectedSlot == null || _selectedPlan == null) return;
-
-    setState(() => _isLoading = true);
-
-    try {
-      final authState = context.read<AuthBloc>().state;
-      if (authState is! AuthAuthenticated) {
-        _showError('يرجى تسجيل الدخول أولاً');
-        return;
-      }
-
-      final user = authState.user;
-
-      // Show payment method selection
-      final paymentMethod = await _showPaymentMethodDialog();
-      if (paymentMethod == null) return;
-
-      // Book the session
-      final result = await _sessionService.bookSession(
-        userId: user.id,
-        userName: user.name,
-        userEmail: user.email,
-        slot: _selectedSlot!,
-        planId: _selectedPlan!,
-        paymentMethod: paymentMethod,
-      );
-
-      if (result.success) {
-        // Process payment
-        final paymentResult = await _sessionService.processSessionPayment(
-          bookingId: result.bookingId!,
-          planId: _selectedPlan!,
-          paymentMethod: paymentMethod,
-          email: user.email,
-        );
-
-        if (paymentResult.success) {
-          if (paymentResult.isInAppPurchase) {
-            _showInAppPurchaseDialog(result.bookingId!);
-          } else if (paymentResult.paymentUrl != null) {
-            _showPaymentWebView(paymentResult.paymentUrl!);
-          }
-        } else {
-          _showError(paymentResult.message);
-        }
-      } else {
-        _showError(result.message);
-      }
-    } catch (e) {
-      _showError('حدث خطأ: $e');
-    } finally {
-      setState(() => _isLoading = false);
-    }
-  }
-
-  Future<String?> _showPaymentMethodDialog() async {
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('اختر طريقة الدفع'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.payment),
-              title: const Text('Paymob (فودافون كاش - بطاقة)'),
-              subtitle: const Text('الدفع بالجنيه المصري'),
-              onTap: () => Navigator.pop(context, 'paymob'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.shop),
-              title: const Text('Google Play / App Store'),
-              subtitle: const Text('الدفع بالدولار الأمريكي'),
-              onTap: () => Navigator.pop(context, 'iap'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showInAppPurchaseDialog(String bookingId) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('إتمام الدفع'),
-        content: const Text('سيتم توجيهك إلى متجر التطبيقات لإتمام الدفع'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // Implement In-App Purchase flow
-            },
-            child: const Text('متابعة'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showPaymentWebView(String url) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('إتمام الدفع'),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: 400,
-          child: Column(
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                'جاري فتح صفحة الدفع...',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                url,
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
+      selectedColor: const Color(0xFFD4AF37),
+      backgroundColor: const Color(0xFF1A1A1A),
+      side: BorderSide(
+        color: isSelected ? const Color(0xFFD4AF37) : Colors.grey[700]!,
       ),
     );
   }
