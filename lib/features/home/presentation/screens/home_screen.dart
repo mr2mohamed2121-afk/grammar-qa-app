@@ -4,6 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../quiz/presentation/screens/quiz_screen.dart';
 import '../../../admin/presentation/screens/admin_dashboard.dart';
 import '../../../leaderboard/presentation/screens/leaderboard_screen.dart';
+import '../../../levels/presentation/screens/level_screen.dart';
+import '../../../lessons/presentation/screens/lessons_screen.dart';
+import '../../../live_session/live_session_screen.dart';
+import '../../../ai_tutor/presentation/screens/ai_tutor_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -29,7 +33,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       try {
-        // Check Firestore for admin role
         final doc = await FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
@@ -38,12 +41,11 @@ class _HomeScreenState extends State<HomeScreen> {
         if (doc.exists) {
           final data = doc.data();
           setState(() {
-            _isAdmin = data?['role'] == 'admin' || 
-                        data?['isAdmin'] == true ||
-                        user.email == 'mr2mohamed2121@gmail.com';
+            _isAdmin = data?['role'] == 'admin' ||
+                data?['isAdmin'] == true ||
+                user.email == 'mr2mohamed2121@gmail.com';
           });
         } else {
-          // Fallback to email check
           setState(() {
             _isAdmin = user.email == 'mr2mohamed2121@gmail.com';
           });
@@ -109,6 +111,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _goToLevels() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const LevelScreen()),
+    );
+  }
+
+  void _goToLiveSessions() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const LiveSessionScreen()),
+    );
+  }
+
+  void _goToAiTutor() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AiTutorScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -163,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: const Color(0xFFD4AF37).withOpacity(0.3),
+                          color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
                         ),
                       ),
                       child: Column(
@@ -188,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Text(
                             'اختبر معلوماتك في النحو العربي',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
+                              color: Colors.white.withValues(alpha: 0.7),
                               fontSize: 14,
                               fontFamily: 'Cairo',
                             ),
@@ -223,27 +246,30 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     const SizedBox(height: 16),
 
+                    // ✅ FIXED: الدروس - الآن متصلة بـ LevelScreen
                     _buildMenuButton(
                       'الدروس',
                       Icons.school,
                       Colors.blue.shade700,
-                      () => _showComingSoon('الدروس'),
+                      _goToLevels,
                     ),
                     const SizedBox(height: 16),
 
+                    // ✅ FIXED: بث مباشر - الآن متصل بـ LiveSessionScreen
                     _buildMenuButton(
                       'بث مباشر',
                       Icons.live_tv,
                       Colors.purple.shade700,
-                      () => _showComingSoon('البث المباشر'),
+                      _goToLiveSessions,
                     ),
                     const SizedBox(height: 16),
 
+                    // ✅ FIXED: أستاذ النحو الذكي - الآن متصل بـ AiTutorScreen
                     _buildMenuButton(
                       'أستاذ النحو الذكي',
                       Icons.psychology,
                       Colors.teal.shade700,
-                      () => _showComingSoon('أستاذ النحو الذكي'),
+                      _goToAiTutor,
                     ),
                   ],
                 ),
@@ -260,12 +286,12 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [color, color.withOpacity(0.7)],
+            colors: [color, color.withValues(alpha: 0.7)],
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.3),
+              color: color.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -331,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.2),
+          color: color.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color),
         ),
@@ -345,18 +371,6 @@ class _HomeScreenState extends State<HomeScreen> {
             fontFamily: 'Cairo',
           ),
         ),
-      ),
-    );
-  }
-
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$feature - قريباً!',
-          style: const TextStyle(fontFamily: 'Cairo'),
-        ),
-        backgroundColor: const Color(0xFF1E3A5F),
       ),
     );
   }
