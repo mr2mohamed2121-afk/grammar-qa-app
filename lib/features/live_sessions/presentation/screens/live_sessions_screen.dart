@@ -1,372 +1,324 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class LiveSessionsScreen extends StatefulWidget {
-  const LiveSessionsScreen({super.key});
+class TimeSlot {
+  final String id;
+  final String time;
+  final String teacher;
+  final bool isAvailable;
 
-  @override
-  State<LiveSessionsScreen> createState() => _LiveSessionsScreenState();
+  const TimeSlot({
+    required this.id,
+    required this.time,
+    required this.teacher,
+    this.isAvailable = true,
+  });
 }
 
-class _LiveSessionsScreenState extends State<LiveSessionsScreen> {
-  int _selectedPackage = -1;
+class LiveSessionScreen extends StatefulWidget {
+  const LiveSessionScreen({super.key});
 
-  final List<Map<String, dynamic>> _packages = const [
-    {
-      'title': 'جلسة واحدة',
-      'price': '200',
-      'currency': 'EGP',
-      'icon': Icons.video_call,
-      'color': Color(0xFF2E7D32),
-      'sessions': '1 جلسة',
-    },
-    {
-      'title': '5 جلسات',
-      'price': '800',
-      'currency': 'EGP',
-      'icon': Icons.video_library,
-      'color': Color(0xFF1E3A5F),
-      'sessions': '5 جلسات',
-      'badge': 'وفر 200',
-    },
-    {
-      'title': '10 جلسات',
-      'price': '1500',
-      'currency': 'EGP',
-      'icon': Icons.school,
-      'color': Color(0xFFE94560),
-      'sessions': '10 جلسات',
-      'badge': 'وفر 500',
-      'popular': true,
-    },
-    {
-      'title': 'شهر غير محدود',
-      'price': '2500',
-      'currency': 'EGP',
-      'icon': Icons.all_inclusive,
-      'color': Color(0xFFFF8C00),
-      'sessions': 'غير محدود',
-      'badge': 'الأفضل قيمة',
-    },
+  @override
+  State<LiveSessionScreen> createState() => _LiveSessionScreenState();
+}
+
+class _LiveSessionScreenState extends State<LiveSessionScreen> {
+  DateTime _selectedDate = DateTime.now();
+  TimeSlot? _selectedSlot;
+  List<TimeSlot> _availableSlots = [];
+  bool _isLoading = false;
+
+  static final List<TimeSlot> _demoSlots = [
+    const TimeSlot(id: '1', time: '09:00 - 10:00', teacher: 'أستاذ أحمد'),
+    const TimeSlot(id: '2', time: '10:00 - 11:00', teacher: 'أستاذ محمد'),
+    const TimeSlot(id: '3', time: '11:00 - 12:00', teacher: 'أستاذ خالد'),
+    const TimeSlot(id: '4', time: '14:00 - 15:00', teacher: 'أستاذ أحمد'),
+    const TimeSlot(id: '5', time: '15:00 - 16:00', teacher: 'أستاذ محمد'),
   ];
 
-  void _selectPackage(int index) {
-    setState(() => _selectedPackage = index);
-    _showBookingDialog(_packages[index]);
+  @override
+  void initState() {
+    super.initState();
+    _loadSlots();
+  }
+
+  void _loadSlots() {
+    setState(() {
+      _availableSlots = _demoSlots;
+    });
+  }
+
+  Future<void> _bookSession() async {
+    if (_selectedSlot == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الرجاء اختيار موعد')),
+      );
+      return;
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الرجاء تسجيل الدخول أولاً')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    await Future.delayed(const Duration(seconds: 1));
+    setState(() => _isLoading = false);
+
+    if (mounted) {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: const Color(0xFF16213E),
+          title: const Text(
+            'تم الحجز!',
+            style: TextStyle(color: Color(0xFFD4AF37), fontFamily: 'Cairo'),
+            textAlign: TextAlign.center,
+          ),
+          content: Text(
+            'تم حجز جلستك مع ${_selectedSlot!.teacher}
+'
+            'الموعد: ${_selectedSlot!.time}
+'
+            'التاريخ: ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+            style: const TextStyle(color: Colors.white70, fontFamily: 'Cairo'),
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('حسناً', style: TextStyle(color: Color(0xFFD4AF37))),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
-      appBar: AppBar(
-        title: const Text(
-          'الجلسات المباشرة',
-          style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
-        ),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF16213E),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE94560), Color(0xFF0F3460)],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(Icons.live_tv, size: 60, color: Colors.white),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'تعلم النحو مباشرة مع خبراء',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: 'Cairo',
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'جلسات تفاعلية مباشرة مع أفضل المدرسين',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white70,
-                        fontFamily: 'Cairo',
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'اختر باقتك',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontFamily: 'Cairo',
-                ),
-              ),
-              const SizedBox(height: 16),
+    // ✅ استخدم StreamBuilder بدل BlocBuilder
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        final bool isAuthenticated = snapshot.hasData && snapshot.data != null;
 
-              for (int i = 0; i < _packages.length; i++) ...[
-                GestureDetector(
-                  onTap: () => _selectPackage(i),
-                  child: Stack(
+        return Scaffold(
+          backgroundColor: const Color(0xFF0D0D0D),
+          appBar: AppBar(
+            title: const Text(
+              'الدروس المباشرة',
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'Cairo',
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            centerTitle: true,
+            backgroundColor: const Color(0xFF1A1A1A),
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Color(0xFFD4AF37)),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1E3A5F), Color(0xFF0F3460)],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Column(
                     children: [
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: _selectedPackage == i
-                              ? const Color(0xFF0F3460)
-                              : const Color(0xFF16213E),
-                          borderRadius: BorderRadius.circular(16),
-                          border: _selectedPackage == i
-                              ? Border.all(color: const Color(0xFFE94560), width: 2)
-                              : (_packages[i]['popular'] ?? false)
-                                  ? Border.all(color: const Color(0xFFE94560), width: 2)
-                                  : null,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 60,
-                                height: 60,
-                                decoration: BoxDecoration(
-                                  color: (_packages[i]['color'] as Color).withOpacity(0.2),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  _packages[i]['icon'] as IconData,
-                                  color: _packages[i]['color'] as Color,
-                                  size: 30,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _packages[i]['title'] as String,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                        fontFamily: 'Cairo',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _packages[i]['sessions'] as String,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontFamily: 'Cairo',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    '${_packages[i]['price']}',
-                                    style: TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: _packages[i]['color'] as Color,
-                                    ),
-                                  ),
-                                  Text(
-                                    _packages[i]['currency'] as String,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontFamily: 'Cairo',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                      const Icon(
+                        Icons.live_tv,
+                        size: 48,
+                        color: Color(0xFFD4AF37),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'حجز جلسات النحو المباشرة',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
                         ),
                       ),
-                      if (_packages[i]['popular'] ?? false)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 4,
-                            ),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFE94560),
-                              borderRadius: BorderRadius.only(
-                                topRight: Radius.circular(16),
-                                bottomLeft: Radius.circular(12),
-                              ),
-                            ),
-                            child: const Text(
-                              'الأكثر شيوعاً',
+                      const SizedBox(height: 8),
+                      Text(
+                        'اختر موعداً مناسباً للدرس مع أستاذ النحو',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          fontSize: 14,
+                          fontFamily: 'Cairo',
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Date Selector
+                const Text(
+                  'اختر التاريخ:',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1A1A),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left, color: Color(0xFFD4AF37)),
+                        onPressed: () {
+                          setState(() {
+                            _selectedDate = _selectedDate.subtract(const Duration(days: 1));
+                          });
+                        },
+                      ),
+                      Text(
+                        '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Cairo',
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right, color: Color(0xFFD4AF37)),
+                        onPressed: () {
+                          setState(() {
+                            _selectedDate = _selectedDate.add(const Duration(days: 1));
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Available Slots
+                const Text(
+                  'المواعيد المتاحة:',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _availableSlots.map((slot) => _buildSlotChip(slot)).toList().cast<Widget>(),
+                ),
+                const SizedBox(height: 32),
+
+                // Book Button
+                if (isAuthenticated)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _bookSession,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFD4AF37),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const CircularProgressIndicator(color: Colors.black)
+                          : const Text(
+                              'احجز الآن',
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 fontFamily: 'Cairo',
                               ),
                             ),
-                          ),
-                        ),
-                    ],
+                    ),
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                    ),
+                    child: const Text(
+                      'الرجاء تسجيل الدخول لحجز جلسة',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontFamily: 'Cairo',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
               ],
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  void _showBookingDialog(Map<String, dynamic> package) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF16213E),
-        title: Text(
-          'حجز ${package['title']}',
-          style: const TextStyle(
-            color: Colors.white,
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.bold,
-          ),
+  Widget _buildSlotChip(TimeSlot slot) {
+    final isSelected = _selectedSlot?.id == slot.id;
+    return ChoiceChip(
+      label: Text(
+        '${slot.time} - ${slot.teacher}',
+        style: TextStyle(
+          color: isSelected ? Colors.black : Colors.white70,
+          fontFamily: 'Cairo',
+          fontSize: 12,
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'السعر: ${package['price']} ${package['currency']}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'اختر طريقة الدفع:',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontFamily: 'Cairo',
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _buildPaymentOption('Vodafone Cash', Icons.phone_android, 'vodafone', package),
-              _buildPaymentOption('Etisalat Cash', Icons.phone_android, 'etisalat', package),
-              _buildPaymentOption('Orange Cash', Icons.phone_android, 'orange', package),
-              _buildPaymentOption('WE Pay', Icons.phone_android, 'we', package),
-              _buildPaymentOption('PayPal', Icons.payment, 'paypal', package),
-              _buildPaymentOption('InstaPay', Icons.account_balance, 'instapay', package),
-              _buildPaymentOption('Bank Transfer', Icons.account_balance_wallet, 'bank', package),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء', style: TextStyle(color: Colors.white70)),
-          ),
-        ],
       ),
-    );
-  }
-
-  Widget _buildPaymentOption(String title, IconData icon, String method, Map<String, dynamic> package) {
-    return Card(
-      color: const Color(0xFF0F3460),
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(icon, color: const Color(0xFF2E7D32)),
-        title: Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontFamily: 'Cairo',
-          ),
-        ),
-        trailing: const Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16),
-        onTap: () => _launchPayment(method, package),
-      ),
-    );
-  }
-
-  void _launchPayment(String method, Map<String, dynamic> package) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF16213E),
-        title: const Text(
-          'تعليمات الدفع',
-          style: TextStyle(color: Colors.white, fontFamily: 'Cairo'),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'طريقة الدفع: $method',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'المبلغ: ${package['price']} ${package['currency']}',
-              style: const TextStyle(color: Colors.white70),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'سيتم التواصل معك قريباً لإتمام عملية الدفع وتأكيد الحجز.',
-              style: TextStyle(color: Colors.white70, fontFamily: 'Cairo'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء', style: TextStyle(color: Colors.white70)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('✅ تم إرسال طلب الحجز! سنتواصل معك قريباً.'),
-                  backgroundColor: Color(0xFF2E7D32),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2E7D32)),
-            child: const Text('تأكيد', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+      selected: isSelected,
+      onSelected: (_) {
+        setState(() {
+          _selectedSlot = slot;
+        });
+      },
+      selectedColor: const Color(0xFFD4AF37),
+      backgroundColor: const Color(0xFF1A1A1A),
+      side: BorderSide(
+        color: isSelected ? const Color(0xFFD4AF37) : Colors.grey[700]!,
       ),
     );
   }

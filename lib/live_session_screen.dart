@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../../features/auth/presentation/bloc/auth_bloc.dart';
 
 class TimeSlot {
   final String id;
@@ -121,17 +119,10 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: BlocBuilder<AuthBloc, AuthState>(
-        builder: (context, authState) {
-          if (authState is AuthInitial || authState is AuthLoading) {
-            return const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37)),
-              ),
-            );
-          }
-
-          final bool isAuthenticated = authState is AuthAuthenticated;
+      body: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          final bool isAuthenticated = snapshot.hasData && snapshot.data != null;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -183,7 +174,7 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Date Selector (Simple)
+                // Date Selector
                 const Text(
                   'اختر التاريخ:',
                   style: TextStyle(

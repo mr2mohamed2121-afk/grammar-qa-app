@@ -120,7 +120,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _loadCompletionSound() async {
     try {
-      await _audioPlayer.setAsset('assets/audio/success.mp3');
+      await _audioPlayer.setAsset('audio/success.mp3');
       _audioAvailable = true;
     } catch (e) {
       _audioAvailable = false;
@@ -227,7 +227,6 @@ class _SplashScreenState extends State<SplashScreen>
                         children: [
                           const SizedBox(height: 40),
 
-                          // Lottie Book Animation
                           AnimatedBuilder(
                             animation: _bounceAnimation,
                             builder: (context, child) {
@@ -240,7 +239,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 24),
 
-                          // Title with Shimmer
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: ScaleTransition(
@@ -274,7 +272,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 8),
 
-                          // Subtitle
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: Text(
@@ -288,7 +285,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 30),
 
-                          // Teacher Name Box
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: AnimatedBuilder(
@@ -354,7 +350,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 40),
 
-                          // Progress Bar
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: Container(
@@ -387,7 +382,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 12),
 
-                          // Progress Percentage
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: Text(
@@ -402,7 +396,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 8),
 
-                          // Loading Text
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: Text(
@@ -416,7 +409,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                           const SizedBox(height: 30),
 
-                          // Feature Cards
                           FadeTransition(
                             opacity: _fadeAnimation,
                             child: Wrap(

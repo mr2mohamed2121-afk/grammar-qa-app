@@ -22,23 +22,14 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   String? _errorMessage;
 
-  // Focus nodes for Enter key navigation
-  final _emailFocus = FocusNode();
-  final _passwordFocus = FocusNode();
-  final _nameFocus = FocusNode();
-
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
-    _emailFocus.dispose();
-    _passwordFocus.dispose();
-    _nameFocus.dispose();
     super.dispose();
   }
 
-  /// Sign in with Email & Password
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -52,7 +43,6 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      // Auth state listener in main.dart will auto-navigate to HomeScreen
     } on FirebaseAuthException catch (e) {
       setState(() {
         _errorMessage = _getErrorMessage(e.code);
@@ -66,7 +56,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Sign up with Email & Password
   Future<void> _signUp() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -81,7 +70,6 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text.trim(),
       );
 
-      // Save user data to Firestore
       await FirebaseFirestore.instance
           .collection('users')
           .doc(userCredential.user!.uid)
@@ -91,8 +79,6 @@ class _LoginScreenState extends State<LoginScreen> {
         'createdAt': FieldValue.serverTimestamp(),
         'role': 'user',
       });
-
-      // Auth state listener will auto-navigate to HomeScreen
     } on FirebaseAuthException catch (e) {
       setState(() {
         _errorMessage = _getErrorMessage(e.code);
@@ -106,7 +92,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Google Sign-In
   Future<void> _signInWithGoogle() async {
     setState(() {
       _isLoading = true;
@@ -117,10 +102,11 @@ class _LoginScreenState extends State<LoginScreen> {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
         setState(() => _isLoading = false);
-        return; // User cancelled
+        return;
       }
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
@@ -128,15 +114,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
       final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
 
-      // Save user data if new user
-      if (userCredential.additionalUserInfo?.isNewUser ?? false) {
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userCredential.user!.uid)
+          .get();
+
+      if (!userDoc.exists) {
         await FirebaseFirestore.instance
             .collection('users')
             .doc(userCredential.user!.uid)
             .set({
-          'name': googleUser.displayName ?? '',
-          'email': googleUser.email,
-          'photoUrl': googleUser.photoUrl,
+          'name': userCredential.user!.displayName ?? googleUser.displayName ?? 'مستخدم',
+          'email': userCredential.user!.email ?? googleUser.email,
+          'photoUrl': userCredential.user!.photoURL,
           'createdAt': FieldValue.serverTimestamp(),
           'role': 'user',
         });
@@ -147,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'حدث خطأ في تسجيل الدخول بجوجل: $e';
+        _errorMessage = 'حدث خطأ في تسجيل الدخول بـ Google: $e';
       });
     } finally {
       setState(() => _isLoading = false);
@@ -157,38 +147,23 @@ class _LoginScreenState extends State<LoginScreen> {
   String _getErrorMessage(String code) {
     switch (code) {
       case 'user-not-found':
-        return 'لا يوجد حساب بهذا البريد الإلكتروني. أنشئ حساب جديد!';
+        return 'لا يوجد حساب بهذا البريد الإلكتروني';
       case 'wrong-password':
         return 'كلمة المرور غير صحيحة';
       case 'invalid-email':
         return 'البريد الإلكتروني غير صالح';
       case 'email-already-in-use':
-        return 'هذا البريد الإلكتروني مستخدم بالفعل. سجّل الدخول!';
+        return 'هذا البريد الإلكتروني مستخدم بالفعل';
       case 'weak-password':
         return 'كلمة المرور ضعيفة (يجب أن تكون 6 أحرف على الأقل)';
       case 'invalid-credential':
         return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
       case 'account-exists-with-different-credential':
-        return 'هذا البريد مسجل بحساب آخر. استخدم نفس طريقة تسجيل الدخول السابقة';
+        return 'هذا الحساب مرتبط بطريقة تسجيل دخول مختلفة';
       case 'popup-closed-by-user':
-        return 'تم إغلاق نافذة تسجيل الدخول';
-      case 'network-request-failed':
-        return 'تأكد من اتصال الإنترنت';
+        return 'تم إغلاق نافذة Google Sign-In';
       default:
         return 'حدث خطأ: $code';
-    }
-  }
-
-  /// Handle Enter key press
-  void _onFieldSubmitted(String value) {
-    if (_isSignUp && _nameController.text.isEmpty) {
-      FocusScope.of(context).requestFocus(_emailFocus);
-    } else if (_emailController.text.isEmpty) {
-      FocusScope.of(context).requestFocus(_emailFocus);
-    } else if (_passwordController.text.isEmpty) {
-      FocusScope.of(context).requestFocus(_passwordFocus);
-    } else {
-      _isSignUp ? _signUp() : _signIn();
     }
   }
 
@@ -196,12 +171,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Color(0xFF0A0A1A),
-              Color(0xFF1A1A2E),
-              Color(0xFF16213E),
+              const Color(0xFF0A0A1A),
+              const Color(0xFF1A1A2E),
+              const Color(0xFF16213E),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -216,7 +191,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Logo
                     const Icon(
                       Icons.menu_book_rounded,
                       size: 80,
@@ -224,7 +198,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Title
                     const Text(
                       'أستاذ النحو العربي',
                       style: TextStyle(
@@ -245,15 +218,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 40),
 
-                    // Name field (only for sign up)
                     if (_isSignUp) ...[
                       _buildTextField(
                         controller: _nameController,
-                        focusNode: _nameFocus,
                         label: 'الاسم',
                         icon: Icons.person,
-                        textInputAction: TextInputAction.next,
-                        onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_emailFocus),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'الرجاء إدخال الاسم';
@@ -264,15 +233,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 16),
                     ],
 
-                    // Email field
                     _buildTextField(
                       controller: _emailController,
-                      focusNode: _emailFocus,
                       label: 'البريد الإلكتروني',
                       icon: Icons.email,
                       keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_passwordFocus),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'الرجاء إدخال البريد الإلكتروني';
@@ -285,15 +250,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Password field
                     _buildTextField(
                       controller: _passwordController,
-                      focusNode: _passwordFocus,
                       label: 'كلمة المرور',
                       icon: Icons.lock,
                       obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _isSignUp ? _signUp() : _signIn(),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword ? Icons.visibility_off : Icons.visibility,
@@ -315,7 +276,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Error message
                     if (_errorMessage != null)
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -342,7 +302,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     if (_errorMessage != null) const SizedBox(height: 16),
 
-                    // Submit button
                     SizedBox(
                       width: double.infinity,
                       height: 52,
@@ -377,10 +336,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Divider with "or"
                     Row(
                       children: [
-                        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.2))),
+                        Expanded(
+                          child: Divider(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
@@ -391,33 +353,30 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.2))),
+                        Expanded(
+                          child: Divider(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
 
-                    // Google Sign-In Button
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: OutlinedButton.icon(
                         onPressed: _isLoading ? null : _signInWithGoogle,
-                        icon: _isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Image.asset(
-                                'assets/icons/google.png',
-                                width: 24,
-                                height: 24,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Icon(Icons.g_mobiledata, color: Colors.white, size: 24),
-                              ),
-                        label: Text(
-                          _isSignUp ? 'إنشاء حساب بجوجل' : 'تسجيل الدخول بجوجل',
-                          style: const TextStyle(
+                        icon: Image.asset(
+                          'assets/icons/google.png',
+                          width: 24,
+                          height: 24,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.g_mobiledata, color: Colors.white, size: 28),
+                        ),
+                        label: const Text(
+                          'تسجيل الدخول بـ Google',
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             fontFamily: 'Cairo',
@@ -425,7 +384,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.3),
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -435,7 +396,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Toggle sign in / sign up
                     TextButton(
                       onPressed: () {
                         setState(() {
@@ -454,7 +414,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    // Forgot password
                     if (!_isSignUp)
                       TextButton(
                         onPressed: _showForgotPasswordDialog,
@@ -478,23 +437,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildTextField({
     required TextEditingController controller,
-    required FocusNode focusNode,
     required String label,
     required IconData icon,
     TextInputType? keyboardType,
     bool obscureText = false,
     Widget? suffixIcon,
     String? Function(String?)? validator,
-    TextInputAction? textInputAction,
-    void Function(String)? onFieldSubmitted,
   }) {
     return TextFormField(
       controller: controller,
-      focusNode: focusNode,
       keyboardType: keyboardType,
       obscureText: obscureText,
-      textInputAction: textInputAction,
-      onFieldSubmitted: onFieldSubmitted,
       style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
       decoration: InputDecoration(
         labelText: label,
@@ -558,11 +511,6 @@ class _LoginScreenState extends State<LoginScreen> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           keyboardType: TextInputType.emailAddress,
-          onSubmitted: (value) async {
-            if (value.isNotEmpty && value.contains('@')) {
-              await _sendPasswordReset(emailController.text.trim());
-            }
-          },
         ),
         actions: [
           TextButton(
@@ -576,7 +524,31 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () async {
               final email = emailController.text.trim();
               if (email.isNotEmpty && email.contains('@')) {
-                await _sendPasswordReset(email);
+                try {
+                  await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+                  if (mounted) {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'تم إرسال رابط إعادة التعيين إلى بريدك',
+                          style: TextStyle(fontFamily: 'Cairo'),
+                        ),
+                        backgroundColor: Color(0xFF1E3A5F),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'خطأ: $e',
+                        style: const TextStyle(fontFamily: 'Cairo'),
+                      ),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
               }
             },
             style: ElevatedButton.styleFrom(
@@ -591,33 +563,5 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       ),
     );
-  }
-
-  Future<void> _sendPasswordReset(String email) async {
-    try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم إرسال رابط إعادة التعيين إلى بريدك',
-              style: TextStyle(fontFamily: 'Cairo'),
-            ),
-            backgroundColor: Color(0xFF1E3A5F),
-          ),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'خطأ: $e',
-            style: const TextStyle(fontFamily: 'Cairo'),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
   }
 }

@@ -1,65 +1,39 @@
 import 'package:get_it/get_it.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import '../services/firestore_service.dart';
+import '../services/biometric_service.dart';
+import '../features/auth/presentation/bloc/auth_bloc.dart';
+import '../features/levels/presentation/bloc/levels_bloc.dart';
 
-// Auth
-import 'features/auth/presentation/bloc/auth_bloc.dart';
-import 'features/auth/data/repositories/auth_repository_impl.dart';
-import 'features/auth/data/repositories/auth_repository.dart';
-import 'features/auth/domain/usecases/auth_usecases.dart';
+final GetIt getIt = GetIt.instance;
 
-// Services
-import 'core/services/security_service.dart';
-import 'core/services/cache_service.dart';
-import 'core/services/notification_service.dart';
-import 'core/services/analytics_service.dart';
-
-// Services (lib/services)
-import 'services/biometric_service.dart';
-import 'services/firestore_service.dart';
-import 'services/payment_service.dart';
-import 'services/admob_service.dart';
-
-final getIt = GetIt.instance;
-
-Future<void> configureDependencies() async {
-  // ==================== EXTERNAL ====================
-  final prefs = await SharedPreferences.getInstance();
-  getIt.registerLazySingleton<SharedPreferences>(() => prefs);
+Future<void> initDependencies() async {
+  // Firebase
   getIt.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
   getIt.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
+  getIt.registerLazySingleton<GoogleSignIn>(() => GoogleSignIn());
 
-  // ==================== SERVICES (core/services) ====================
-  getIt.registerLazySingleton(() => SecurityService());
-  getIt.registerLazySingleton(() => CacheService());
-  getIt.registerLazySingleton(() => NotificationService());
-  getIt.registerLazySingleton(() => AnalyticsService());
+  // Services
+  getIt.registerLazySingleton<FirestoreService>(() => FirestoreService());
+  getIt.registerLazySingleton<BiometricService>(() => BiometricService());
 
-  // ==================== SERVICES (lib/services) ====================
-  getIt.registerLazySingleton(() => BiometricService());
-  getIt.registerLazySingleton(() => FirestoreService());
-  getIt.registerLazySingleton(() => PaymentService());
-  getIt.registerLazySingleton(() => AdmobService());
-
-  // ==================== AUTH ====================
-  getIt.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(
-      firebaseAuth: getIt<FirebaseAuth>(),
-      firestore: getIt<FirebaseFirestore>(),
-    ),
+  // BLoCs
+  getIt.registerFactory<AuthBloc>(() => AuthBloc());
+  getIt.registerFactory<LevelsBloc>(
+    () => LevelsBloc(firestoreService: getIt<FirestoreService>()),
   );
+}
 
-  getIt.registerLazySingleton(() => SignInUseCase(getIt<AuthRepository>()));
-  getIt.registerLazySingleton(() => SignUpUseCase(getIt<AuthRepository>()));
-  getIt.registerLazySingleton(() => SignOutUseCase(getIt<AuthRepository>()));
-  getIt.registerLazySingleton(() => GetCurrentUserUseCase(getIt<AuthRepository>()));
+class BiometricService {
+  Future<bool> isAvailable() async {
+    // Placeholder for biometric check
+    return false;
+  }
 
-  // AuthBloc as Singleton
-  getIt.registerLazySingleton(() => AuthBloc(
-    getIt<SignInUseCase>(),
-    getIt<SignUpUseCase>(),
-    getIt<SignOutUseCase>(),
-    getIt<GetCurrentUserUseCase>(),
-  ));
+  Future<bool> authenticate() async {
+    // Placeholder for biometric authentication
+    return false;
+  }
 }

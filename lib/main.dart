@@ -10,6 +10,9 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/bloc/theme_bloc.dart';
 import 'features/home/presentation/screens/home_screen.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/levels/presentation/bloc/levels_bloc.dart';
+import 'services/firestore_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,8 +33,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => ThemeBloc()..add(LoadTheme()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (context) => ThemeBloc()..add(LoadTheme())),
+        BlocProvider(create: (context) => AuthBloc()),
+        BlocProvider(
+          create: (context) => LevelsBloc(
+            firestoreService: FirestoreService(),
+          )..add(const LoadLevels(userPoints: 0)),
+        ),
+      ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {
           return MaterialApp(

@@ -6,7 +6,7 @@ import '../../../admin/presentation/screens/admin_dashboard.dart';
 import '../../../leaderboard/presentation/screens/leaderboard_screen.dart';
 import '../../../levels/presentation/screens/level_screen.dart';
 import '../../../lessons/presentation/screens/lessons_screen.dart';
-import '../../../live_session/live_session_screen.dart';
+import '../../../../live_session_screen.dart';
 import '../../../ai_tutor/presentation/screens/ai_tutor_screen.dart';
 import 'settings_screen.dart';
 
@@ -121,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _goToLiveSessions() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const LiveSessionScreen()),
+      MaterialPageRoute(builder: (context) => LiveSessionScreen()),
     );
   }
 
