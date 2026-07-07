@@ -1,13 +1,10 @@
-
-import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:injectable/injectable.dart';
-import '../../../core/errors/exceptions.dart';
-import '../entities/user_entity.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../domain/entities/user_entity.dart';
 
-@injectable
 class AuthRemoteSource {
-  final firebase_auth.FirebaseAuth _auth;
+  final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
   AuthRemoteSource(this._auth, this._firestore);
@@ -61,7 +58,7 @@ class AuthRemoteSource {
       }
 
       return user;
-    } on firebase_auth.FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e) {
       throw AuthException(_handleAuthError(e));
     } catch (e) {
       throw ServerException(e.toString());
@@ -99,7 +96,7 @@ class AuthRemoteSource {
       });
 
       return user;
-    } on firebase_auth.FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e) {
       throw AuthException(_handleAuthError(e));
     } catch (e) {
       throw ServerException(e.toString());
@@ -120,7 +117,7 @@ class AuthRemoteSource {
     return await _getUserData(user.uid);
   }
 
-  String _handleAuthError(firebase_auth.FirebaseAuthException e) {
+  String _handleAuthError(FirebaseAuthException e) {
     switch (e.code) {
       case 'user-not-found':
         return 'لم يتم العثور على حساب بهذا البريد الإلكتروني';

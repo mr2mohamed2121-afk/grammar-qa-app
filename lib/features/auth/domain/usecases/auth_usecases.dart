@@ -1,6 +1,7 @@
 import '../entities/user_entity.dart';
-import '../../data/repositories/auth_repository.dart';
+import '../repositories/auth_repository.dart';
 
+// ==================== PARAMS ====================
 class SignInParams {
   final String email;
   final String password;
@@ -18,6 +19,7 @@ class SignUpParams {
   });
 }
 
+// ==================== USE CASES ====================
 class SignInUseCase {
   final AuthRepository _repository;
   SignInUseCase(this._repository);

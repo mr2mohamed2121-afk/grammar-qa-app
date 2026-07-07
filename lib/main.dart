@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'firebase_options.dart';
-import 'splash_screen.dart';
+import 'injection.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/bloc/theme_bloc.dart';
 import 'features/home/presentation/screens/home_screen.dart';
@@ -25,6 +25,8 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  await initDependencies();
+
   runApp(const MyApp());
 }
 
@@ -36,10 +38,13 @@ class MyApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (context) => ThemeBloc()..add(LoadTheme())),
-        BlocProvider(create: (context) => AuthBloc()),
+        // ✅ شغل AuthBloc وابعت AppStarted
+        BlocProvider(
+          create: (context) => getIt<AuthBloc>()..add(AppStarted()),
+        ),
         BlocProvider(
           create: (context) => LevelsBloc(
-            firestoreService: FirestoreService(),
+            firestoreService: getIt<FirestoreService>(),
           )..add(const LoadLevels(userPoints: 0)),
         ),
       ],
@@ -48,31 +53,27 @@ class MyApp extends StatelessWidget {
           return MaterialApp(
             title: 'أستاذ النحو العربي',
             debugShowCheckedModeBanner: false,
-
             locale: const Locale('ar', 'EG'),
             supportedLocales: const [
               Locale('ar', 'EG'),
               Locale('en', 'US'),
             ],
-
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-
             builder: (context, child) {
               return Directionality(
                 textDirection: TextDirection.rtl,
                 child: child!,
               );
             },
-
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: state.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-
-            home: const AppNavigator(),
+            // ✅ استخدم AuthBloc مش StreamBuilder
+            home: const AuthWrapper(),
           );
         },
       ),
@@ -80,43 +81,44 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class AppNavigator extends StatefulWidget {
-  const AppNavigator({super.key});
-
-  @override
-  State<AppNavigator> createState() => _AppNavigatorState();
-}
-
-class _AppNavigatorState extends State<AppNavigator> {
-  bool _showSplash = true;
-
-  void _onSplashComplete() {
-    setState(() => _showSplash = false);
-  }
+// ==================== AUTH WRAPPER ====================
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
 
   @override
   Widget build(BuildContext context) {
-    if (_showSplash) {
-      return SplashScreen(onComplete: _onSplashComplete);
-    }
-
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) {
+        // Splash / Loading
+        if (state is AuthInitial || state is AuthLoading) {
           return const Scaffold(
             body: Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37)),
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    'جاري التحميل...',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Color(0xFFD4AF37),
+                    ),
+                  ),
+                ],
               ),
             ),
           );
         }
 
-        if (snapshot.hasData && snapshot.data != null) {
+        // Authenticated
+        if (state is AuthAuthenticated) {
           return const HomeScreen();
         }
 
+        // Unauthenticated or Error
         return const LoginScreen();
       },
     );

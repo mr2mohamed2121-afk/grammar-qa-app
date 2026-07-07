@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import '../../domain/usecases/auth_usecases.dart';
 
-// Events
+// ==================== EVENTS ====================
 abstract class AuthEvent extends Equatable {
   const AuthEvent();
   @override
@@ -32,7 +32,7 @@ class SignOutRequested extends AuthEvent {}
 
 class GetCurrentUser extends AuthEvent {}
 
-// States
+// ==================== STATES ====================
 abstract class AuthState extends Equatable {
   const AuthState();
   @override
@@ -69,7 +69,7 @@ class AuthError extends AuthState {
   List<Object?> get props => [message];
 }
 
-// BLoC
+// ==================== BLoC ====================
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SignInUseCase _signInUseCase;
   final SignUpUseCase _signUpUseCase;
@@ -98,7 +98,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await _getCurrentUserUseCase();
       if (user != null) {
         emit(AuthAuthenticated(
-          userId: user.id,           // ✅ id مش uid
+          userId: user.id,
           email: user.email,
           name: user.name,
           isAdmin: user.isAdmin,
@@ -117,12 +117,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      // ✅ نستخدم SignInParams
       final user = await _signInUseCase(
         SignInParams(email: event.email, password: event.password),
       );
       emit(AuthAuthenticated(
-        userId: user.id,            // ✅ id مش uid
+        userId: user.id,
         email: user.email,
         name: user.name,
         isAdmin: user.isAdmin,
@@ -138,7 +137,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      // ✅ نستخدم SignUpParams
       final user = await _signUpUseCase(
         SignUpParams(
           email: event.email,
@@ -147,7 +145,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
       emit(AuthAuthenticated(
-        userId: user.id,            // ✅ id مش uid
+        userId: user.id,
         email: user.email,
         name: user.name,
         isAdmin: user.isAdmin,
@@ -157,7 +155,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  // ✅ تسجيل الخروج
   Future<void> _onSignOutRequested(
     SignOutRequested event,
     Emitter<AuthState> emit,
@@ -165,7 +162,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       await _signOutUseCase();
-      emit(AuthUnauthenticated());    // ✅ لازم يبعت AuthUnauthenticated
+      emit(AuthUnauthenticated());
     } catch (e) {
       emit(AuthError(e.toString()));
     }
@@ -180,7 +177,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await _getCurrentUserUseCase();
       if (user != null) {
         emit(AuthAuthenticated(
-          userId: user.id,           // ✅ id مش uid
+          userId: user.id,
           email: user.email,
           name: user.name,
           isAdmin: user.isAdmin,
@@ -189,7 +186,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(AuthUnauthenticated());
       }
     } catch (e) {
-      emit(AuthUnauthenticated());
+      emit(AuthError(e.toString()));  // ✅ صح
     }
   }
 }
