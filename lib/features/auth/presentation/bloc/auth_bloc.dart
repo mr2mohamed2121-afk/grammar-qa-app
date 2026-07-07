@@ -1,75 +1,14 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/auth_usecases.dart';
 
-// ==================== EVENTS ====================
-abstract class AuthEvent extends Equatable {
-  const AuthEvent();
-  @override
-  List<Object?> get props => [];
-}
+part 'auth_event.dart';
+part 'auth_state.dart';
 
-class AppStarted extends AuthEvent {}
-
-class SignInRequested extends AuthEvent {
-  final String email;
-  final String password;
-  const SignInRequested(this.email, this.password);
-  @override
-  List<Object?> get props => [email, password];
-}
-
-class SignUpRequested extends AuthEvent {
-  final String email;
-  final String password;
-  final String name;
-  const SignUpRequested(this.email, this.password, this.name);
-  @override
-  List<Object?> get props => [email, password, name];
-}
-
-class SignOutRequested extends AuthEvent {}
-
-class GetCurrentUser extends AuthEvent {}
-
-// ==================== STATES ====================
-abstract class AuthState extends Equatable {
-  const AuthState();
-  @override
-  List<Object?> get props => [];
-}
-
-class AuthInitial extends AuthState {}
-
-class AuthLoading extends AuthState {}
-
-class AuthAuthenticated extends AuthState {
-  final String userId;
-  final String email;
-  final String? name;
-  final bool isAdmin;
-
-  const AuthAuthenticated({
-    required this.userId,
-    required this.email,
-    this.name,
-    this.isAdmin = false,
-  });
-
-  @override
-  List<Object?> get props => [userId, email, name, isAdmin];
-}
-
-class AuthUnauthenticated extends AuthState {}
-
-class AuthError extends AuthState {
-  final String message;
-  const AuthError(this.message);
-  @override
-  List<Object?> get props => [message];
-}
-
-// ==================== BLoC ====================
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SignInUseCase _signInUseCase;
   final SignUpUseCase _signUpUseCase;
@@ -86,7 +25,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<SignInRequested>(_onSignInRequested);
     on<SignUpRequested>(_onSignUpRequested);
     on<SignOutRequested>(_onSignOutRequested);
-    on<GetCurrentUser>(_onGetCurrentUser);
+    on<PasswordResetRequested>(_onPasswordResetRequested);
   }
 
   Future<void> _onAppStarted(
@@ -95,19 +34,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _getCurrentUserUseCase();
-      if (user != null) {
-        emit(AuthAuthenticated(
-          userId: user.id,
-          email: user.email,
-          name: user.name,
-          isAdmin: user.isAdmin,
-        ));
+      final result = await _getCurrentUserUseCase();
+      if (result != null) {
+        final isAdmin = await _checkAdminStatus(result.id);
+        emit(AuthAuthenticated(result, isAdmin: isAdmin));
       } else {
         emit(AuthUnauthenticated());
       }
     } catch (e) {
-      emit(AuthUnauthenticated());
+      emit(AuthError(e.toString()));
     }
   }
 
@@ -117,15 +52,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _signInUseCase(
+      final result = await _signInUseCase(
         SignInParams(email: event.email, password: event.password),
       );
-      emit(AuthAuthenticated(
-        userId: user.id,
-        email: user.email,
-        name: user.name,
-        isAdmin: user.isAdmin,
-      ));
+      final isAdmin = await _checkAdminStatus(result.id);
+      emit(AuthAuthenticated(result, isAdmin: isAdmin));
     } catch (e) {
       emit(AuthError(e.toString()));
     }
@@ -137,19 +68,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _signUpUseCase(
+      final result = await _signUpUseCase(
         SignUpParams(
           email: event.email,
           password: event.password,
           name: event.name,
         ),
       );
-      emit(AuthAuthenticated(
-        userId: user.id,
-        email: user.email,
-        name: user.name,
-        isAdmin: user.isAdmin,
-      ));
+      final isAdmin = await _checkAdminStatus(result.id);
+      emit(AuthAuthenticated(result, isAdmin: isAdmin));
     } catch (e) {
       emit(AuthError(e.toString()));
     }
@@ -168,25 +95,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onGetCurrentUser(
-    GetCurrentUser event,
+  Future<void> _onPasswordResetRequested(
+    PasswordResetRequested event,
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _getCurrentUserUseCase();
-      if (user != null) {
-        emit(AuthAuthenticated(
-          userId: user.id,
-          email: user.email,
-          name: user.name,
-          isAdmin: user.isAdmin,
-        ));
-      } else {
-        emit(AuthUnauthenticated());
-      }
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: event.email);
+      emit(PasswordResetSent());
     } catch (e) {
-      emit(AuthError(e.toString()));  // ✅ صح
+      emit(AuthError(e.toString()));
+    }
+  }
+
+  Future<bool> _checkAdminStatus(String userId) async {
+    try {
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .get();
+      return userDoc.data()?['isAdmin'] ?? false;
+    } catch (e) {
+      return false;
     }
   }
 }

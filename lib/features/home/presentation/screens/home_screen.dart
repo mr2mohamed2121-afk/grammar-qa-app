@@ -1,14 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../core/theme/bloc/theme_bloc.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../quiz/presentation/screens/quiz_screen.dart';
-import '../../../admin/presentation/screens/admin_dashboard.dart';
-import '../../../leaderboard/presentation/screens/leaderboard_screen.dart';
-import '../../../levels/presentation/screens/level_screen.dart';
-import '../../../lessons/presentation/screens/lessons_screen.dart';
-import '../../../../live_session_screen.dart';
-import '../../../ai_tutor/presentation/screens/ai_tutor_screen.dart';
-import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,358 +13,387 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _isAdmin = false;
-  bool _isLoading = true;
-  String? _userName;
+  int _currentIndex = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _checkAdmin();
-    _loadUserData();
-  }
-
-  Future<void> _checkAdmin() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-
-        if (doc.exists) {
-          final data = doc.data();
-          setState(() {
-            _isAdmin = data?['role'] == 'admin' ||
-                data?['isAdmin'] == true ||
-                user.email == 'mr2mohamed2121@gmail.com';
-          });
-        } else {
-          setState(() {
-            _isAdmin = user.email == 'mr2mohamed2121@gmail.com';
-          });
-        }
-      } catch (e) {
-        debugPrint('Error checking admin status: $e');
-        setState(() {
-          _isAdmin = user.email == 'mr2mohamed2121@gmail.com';
-        });
-      }
-    }
-    setState(() => _isLoading = false);
-  }
-
-  Future<void> _loadUserData() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-
-        if (doc.exists) {
-          final data = doc.data();
-          setState(() {
-            _userName = data?['name'] ?? user.email;
-          });
-        }
-      } catch (e) {
-        debugPrint('Error loading user data: $e');
-      }
-    }
-  }
-
-  void _startQuiz(String level, int grade) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => QuizScreen(level: level, grade: grade),
-      ),
-    );
-  }
-
-  void _goToAdmin() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AdminDashboard()),
-    );
-  }
-
-  void _goToSettings() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const SettingsScreen()),
-    );
-  }
-
-  void _goToLeaderboard() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const LeaderboardScreen()),
-    );
-  }
-
-  void _goToLevels() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const LevelScreen()),
-    );
-  }
-
-  void _goToLiveSessions() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => LiveSessionScreen()),
-    );
-  }
-
-  void _goToAiTutor() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AiTutorScreen()),
-    );
-  }
+  late final List<Widget> _screens = [
+    const _HomeContent(),
+    const _HistoryPlaceholder(),
+    const _ProfilePlaceholder(),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
-      appBar: AppBar(
-        title: const Text(
-          'الصفحة الرئيسية',
-          style: TextStyle(
-            color: Colors.white,
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.bold,
+      body: _screens[_currentIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
+        selectedItemColor: const Color(0xFFD4AF37),
+        unselectedItemColor: Colors.white70,
+        backgroundColor: const Color(0xFF1A1A2E),
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'الرئيسية',
           ),
-        ),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF1E3A5F),
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings, color: Colors.white70),
-            onPressed: _goToSettings,
-            tooltip: 'الإعدادات',
+          BottomNavigationBarItem(
+            icon: Icon(Icons.history),
+            label: 'السجل',
           ),
-          if (_isAdmin)
-            IconButton(
-              icon: const Icon(Icons.admin_panel_settings, color: Color(0xFFD4AF37)),
-              onPressed: _goToAdmin,
-              tooltip: 'لوحة التحكم',
-            ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () => FirebaseAuth.instance.signOut(),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'الملف الشخصي',
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37)),
-              ),
-            )
-          : SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
+    );
+  }
+}
+
+class _HistoryPlaceholder extends StatelessWidget {
+  const _HistoryPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Text(
+        'سجل الأسئلة قريباً',
+        style: TextStyle(
+          fontSize: 20,
+          color: Colors.white,
+          fontFamily: 'Cairo',
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfilePlaceholder extends StatelessWidget {
+  const _ProfilePlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.person, size: 80, color: Color(0xFFD4AF37)),
+          const SizedBox(height: 16),
+          Text(
+            FirebaseAuth.instance.currentUser?.email ?? 'مستخدم',
+            style: const TextStyle(
+              fontSize: 18,
+              color: Colors.white,
+              fontFamily: 'Cairo',
+            ),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: () {
+              context.read<AuthBloc>().add(const SignOutRequested());
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('تسجيل الخروج'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeContent extends StatelessWidget {
+  const _HomeContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Welcome Card
-                    Container(
-                      padding: const EdgeInsets.all(20),
+                    Text(
+                      'أهلاً بيك،',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                    Text(
+                      FirebaseAuth.instance.currentUser?.displayName ?? 'مستخدم',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                  ],
+                ),
+                IconButton(
+                  icon: BlocBuilder<ThemeBloc, ThemeState>(
+                    builder: (context, state) {
+                      return Icon(
+                        state.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+                        color: const Color(0xFFD4AF37),
+                      );
+                    },
+                  ),
+                  onPressed: () {
+                    context.read<ThemeBloc>().add(const ToggleTheme());
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Main options
+            _buildOptionCard(
+              context,
+              title: 'اختبر نفسك',
+              subtitle: 'اختبر معلوماتك في النحو والصرف',
+              icon: Icons.quiz,
+              color: const Color(0xFF2E7D32),
+              onTap: () {
+                // TODO: Navigate to quiz with proper parameters
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('الاختبار قريباً')),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildOptionCard(
+              context,
+              title: 'إضافة أسئلة',
+              subtitle: 'ساهم في إثراء بنك الأسئلة',
+              icon: Icons.add_circle,
+              color: const Color(0xFFD84315),
+              onTap: () {
+                final authBloc = context.read<AuthBloc>();
+                _showAddQuestionBottomSheet(context, authBloc);
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildOptionCard(
+              context,
+              title: 'لوحة المتصدرين',
+              subtitle: 'شوف ترتيبك بين الطلاب',
+              icon: Icons.emoji_events,
+              color: const Color(0xFFF9A825),
+              onTap: () {
+                // TODO: Navigate to leaderboard
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // Admin button (only for admins)
+            BlocBuilder<AuthBloc, AuthState>(
+              builder: (context, state) {
+                if (state is AuthAuthenticated && state.isAdmin == true) {
+                  return _buildOptionCard(
+                    context,
+                    title: 'لوحة التحكم',
+                    subtitle: 'إدارة الأسئلة والمستخدمين',
+                    icon: Icons.admin_panel_settings,
+                    color: const Color(0xFF5E35B1),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('لوحة التحكم قريباً')),
+                      );
+                    },
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddQuestionBottomSheet(BuildContext context, AuthBloc authBloc) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16213E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return BlocProvider.value(
+          value: authBloc,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+              left: 16,
+              right: 16,
+              top: 16,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF1E3A5F), Color(0xFF0F3460)],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.menu_book,
-                            size: 60,
-                            color: Color(0xFFD4AF37),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'أهلاً ${_userName ?? "بك"} في تطبيق أسئلة النحو العربي',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'Cairo',
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'اختبر معلوماتك في النحو العربي',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: 14,
-                              fontFamily: 'Cairo',
-                            ),
-                          ),
-                        ],
+                        color: Colors.white.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(height: 30),
-
-                    _buildMenuButton(
-                      'اختبر نفسك',
-                      Icons.quiz,
-                      const Color(0xFF1A1A2E),
-                      () => _showLevelDialog(),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'إضافة سؤال جديد',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFamily: 'Cairo',
                     ),
-                    const SizedBox(height: 16),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildQuestionTypeButton(
+                    context: sheetContext,
+                    icon: Icons.edit,
+                    title: 'سؤال مقالي',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('إضافة سؤال مقالي قريباً')),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _buildQuestionTypeButton(
+                    context: sheetContext,
+                    icon: Icons.check_circle,
+                    title: 'سؤال اختيار من متعدد',
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('إضافة سؤال MCQ قريباً')),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
-                    _buildMenuButton(
-                      'لوحة المتصدرين',
-                      Icons.emoji_events,
-                      Colors.orange.shade700,
-                      _goToLeaderboard,
-                    ),
-                    const SizedBox(height: 16),
-
-                    if (_isAdmin)
-                      _buildMenuButton(
-                        'إضافة أسئلة',
-                        Icons.add_circle,
-                        Colors.red.shade700,
-                        _goToAdmin,
+  Widget _buildOptionCard(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      elevation: 4,
+      color: color.withValues(alpha: 0.15),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.withValues(alpha: 0.3)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 28),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontFamily: 'Cairo',
                       ),
-                    const SizedBox(height: 16),
-
-                    // ✅ FIXED: الدروس - الآن متصلة بـ LevelScreen
-                    _buildMenuButton(
-                      'الدروس',
-                      Icons.school,
-                      Colors.blue.shade700,
-                      _goToLevels,
                     ),
-                    const SizedBox(height: 16),
-
-                    // ✅ FIXED: بث مباشر - الآن متصل بـ LiveSessionScreen
-                    _buildMenuButton(
-                      'بث مباشر',
-                      Icons.live_tv,
-                      Colors.purple.shade700,
-                      _goToLiveSessions,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ✅ FIXED: أستاذ النحو الذكي - الآن متصل بـ AiTutorScreen
-                    _buildMenuButton(
-                      'أستاذ النحو الذكي',
-                      Icons.psychology,
-                      Colors.teal.shade700,
-                      _goToAiTutor,
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontFamily: 'Cairo',
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
+              const Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 16),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildMenuButton(String title, IconData icon, Color color, VoidCallback onTap) {
+  Widget _buildQuestionTypeButton({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [color, color.withValues(alpha: 0.7)],
-          ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white, size: 28),
+            Icon(icon, color: const Color(0xFFD4AF37)),
             const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo',
-                ),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 16,
+                color: Colors.white,
+                fontFamily: 'Cairo',
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 20),
           ],
-        ),
-      ),
-    );
-  }
-
-  void _showLevelDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF16213E),
-        title: const Text(
-          'اختر المرحلة',
-          style: TextStyle(
-            color: Colors.white,
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.bold,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildLevelButton('ابتدائي', Colors.green, 1),
-            const SizedBox(height: 12),
-            _buildLevelButton('إعدادي', Colors.orange, 2),
-            const SizedBox(height: 12),
-            _buildLevelButton('ثانوي', Colors.red, 3),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLevelButton(String level, Color color, int grade) {
-    return InkWell(
-      onTap: () {
-        Navigator.pop(context);
-        _startQuiz(level, grade);
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color),
-        ),
-        child: Text(
-          level,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: color,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Cairo',
-          ),
         ),
       ),
     );

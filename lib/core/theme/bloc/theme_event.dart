@@ -4,9 +4,13 @@ abstract class ThemeEvent extends Equatable {
   const ThemeEvent();
 
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
-class ToggleTheme extends ThemeEvent {}
+class LoadTheme extends ThemeEvent {
+  const LoadTheme();
+}
 
-class LoadTheme extends ThemeEvent {}
+class ToggleTheme extends ThemeEvent {
+  const ToggleTheme();
+}
