@@ -2,43 +2,36 @@ import 'package:flutter/material.dart';
 
 /// 8 أنواع Animations
 class AppAnimations {
-  
   // ==================== 1. Fade In ====================
-  
+
   static Widget fadeIn({
     required Widget child,
     required Duration duration,
     Duration delay = Duration.zero,
     Curve curve = Curves.easeIn,
-  }) {
-    return _AnimatedWrapper(
+  }) => _AnimatedWrapper(
       duration: duration,
       delay: delay,
-      builder: (context, animation) {
-        return FadeTransition(
+      builder: (context, animation) => FadeTransition(
           opacity: Tween<double>(begin: 0, end: 1).animate(
             CurvedAnimation(parent: animation, curve: curve),
           ),
           child: child,
-        );
-      },
+        ),
     );
-  }
 
   // ==================== 2. Slide Up ====================
-  
+
   static Widget slideUp({
     required Widget child,
     required Duration duration,
     Duration delay = Duration.zero,
     double offset = 50,
     Curve curve = Curves.easeOut,
-  }) {
-    return _AnimatedWrapper(
+  }) => _AnimatedWrapper(
       duration: duration,
       delay: delay,
-      builder: (context, animation) {
-        return SlideTransition(
+      builder: (context, animation) => SlideTransition(
           position: Tween<Offset>(
             begin: Offset(0, offset / 100),
             end: Offset.zero,
@@ -51,25 +44,21 @@ class AppAnimations {
             ),
             child: child,
           ),
-        );
-      },
+        ),
     );
-  }
 
   // ==================== 3. Scale In ====================
-  
+
   static Widget scaleIn({
     required Widget child,
     required Duration duration,
     Duration delay = Duration.zero,
     double beginScale = 0.5,
     Curve curve = Curves.elasticOut,
-  }) {
-    return _AnimatedWrapper(
+  }) => _AnimatedWrapper(
       duration: duration,
       delay: delay,
-      builder: (context, animation) {
-        return ScaleTransition(
+      builder: (context, animation) => ScaleTransition(
           scale: Tween<double>(begin: beginScale, end: 1).animate(
             CurvedAnimation(parent: animation, curve: curve),
           ),
@@ -79,24 +68,20 @@ class AppAnimations {
             ),
             child: child,
           ),
-        );
-      },
+        ),
     );
-  }
 
   // ==================== 4. Slide In From Right ====================
-  
+
   static Widget slideInRight({
     required Widget child,
     required Duration duration,
     Duration delay = Duration.zero,
     Curve curve = Curves.easeOut,
-  }) {
-    return _AnimatedWrapper(
+  }) => _AnimatedWrapper(
       duration: duration,
       delay: delay,
-      builder: (context, animation) {
-        return SlideTransition(
+      builder: (context, animation) => SlideTransition(
           position: Tween<Offset>(
             begin: const Offset(1, 0),
             end: Offset.zero,
@@ -104,24 +89,20 @@ class AppAnimations {
             CurvedAnimation(parent: animation, curve: curve),
           ),
           child: child,
-        );
-      },
+        ),
     );
-  }
 
   // ==================== 5. Slide In From Left ====================
-  
+
   static Widget slideInLeft({
     required Widget child,
     required Duration duration,
     Duration delay = Duration.zero,
     Curve curve = Curves.easeOut,
-  }) {
-    return _AnimatedWrapper(
+  }) => _AnimatedWrapper(
       duration: duration,
       delay: delay,
-      builder: (context, animation) {
-        return SlideTransition(
+      builder: (context, animation) => SlideTransition(
           position: Tween<Offset>(
             begin: const Offset(-1, 0),
             end: Offset.zero,
@@ -129,41 +110,34 @@ class AppAnimations {
             CurvedAnimation(parent: animation, curve: curve),
           ),
           child: child,
-        );
-      },
+        ),
     );
-  }
 
   // ==================== 6. Bounce In ====================
-  
+
   static Widget bounceIn({
     required Widget child,
     required Duration duration,
     Duration delay = Duration.zero,
-  }) {
-    return _AnimatedWrapper(
+  }) => _AnimatedWrapper(
       duration: duration,
       delay: delay,
-      builder: (context, animation) {
-        return ScaleTransition(
+      builder: (context, animation) => ScaleTransition(
           scale: Tween<double>(begin: 0, end: 1).animate(
             CurvedAnimation(parent: animation, curve: Curves.bounceOut),
           ),
           child: child,
-        );
-      },
+        ),
     );
-  }
 
   // ==================== 7. Flip Card ====================
-  
+
   static Widget flipCard({
     required Widget front,
     required Widget back,
     required bool isFront,
     required Duration duration,
-  }) {
-    return AnimatedSwitcher(
+  }) => AnimatedSwitcher(
       duration: duration,
       transitionBuilder: (child, animation) {
         final rotateAnim = Tween<double>(begin: 0, end: 1).animate(animation);
@@ -182,70 +156,60 @@ class AppAnimations {
       },
       child: isFront ? front : back,
     );
-  }
 
   // ==================== 8. Staggered List ====================
-  
+
   static Widget staggeredList({
     required List<Widget> children,
     required Duration itemDuration,
     Duration staggerDelay = const Duration(milliseconds: 100),
     Axis direction = Axis.vertical,
-  }) {
-    return _StaggeredList(
-      children: children,
+  }) => _StaggeredList(
       itemDuration: itemDuration,
       staggerDelay: staggerDelay,
       direction: direction,
+      children: children,
     );
-  }
 
   // ==================== Pulse Animation ====================
-  
+
   static Widget pulse({
     required Widget child,
     required Duration duration,
-  }) {
-    return _PulseAnimation(
+  }) => _PulseAnimation(
       duration: duration,
       child: child,
     );
-  }
 
   // ==================== Shimmer Loading ====================
-  
+
   static Widget shimmer({
     required Widget child,
     required Color baseColor,
     required Color highlightColor,
-  }) {
-    return ShaderMask(
-      shaderCallback: (bounds) {
-        return LinearGradient(
+  }) => ShaderMask(
+      shaderCallback: (bounds) => LinearGradient(
           colors: [baseColor, highlightColor, baseColor],
           stops: const [0.0, 0.5, 1.0],
-          begin: const Alignment(-1.0, -0.5),
-          end: const Alignment(1.0, 0.5),
-          tileMode: TileMode.clamp,
-        ).createShader(bounds);
-      },
+          begin: const Alignment(-1, -0.5),
+          end: const Alignment(1, 0.5),
+        ).createShader(bounds),
       child: child,
     );
-  }
 }
 
 // ==================== Internal Widgets ====================
 
 class _AnimatedWrapper extends StatefulWidget {
-  final Duration duration;
-  final Duration delay;
-  final Widget Function(BuildContext, AnimationController) builder;
 
   const _AnimatedWrapper({
     required this.duration,
     required this.delay,
     required this.builder,
   });
+  final Duration duration;
+  final Duration delay;
+  final Widget Function(BuildContext, AnimationController) builder;
 
   @override
   State<_AnimatedWrapper> createState() => _AnimatedWrapperState();
@@ -275,19 +239,13 @@ class _AnimatedWrapperState extends State<_AnimatedWrapper>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
+  Widget build(BuildContext context) => AnimatedBuilder(
       animation: _controller,
       builder: (context, child) => widget.builder(context, _controller),
     );
-  }
 }
 
 class _StaggeredList extends StatefulWidget {
-  final List<Widget> children;
-  final Duration itemDuration;
-  final Duration staggerDelay;
-  final Axis direction;
 
   const _StaggeredList({
     required this.children,
@@ -295,6 +253,10 @@ class _StaggeredList extends StatefulWidget {
     required this.staggerDelay,
     required this.direction,
   });
+  final List<Widget> children;
+  final Duration itemDuration;
+  final Duration staggerDelay;
+  final Axis direction;
 
   @override
   State<_StaggeredList> createState() => _StaggeredListState();
@@ -307,13 +269,13 @@ class _StaggeredListState extends State<_StaggeredList>
   @override
   void initState() {
     super.initState();
-    for (int i = 0; i < widget.children.length; i++) {
+    for (var i = 0; i < widget.children.length; i++) {
       final controller = AnimationController(
         vsync: this,
         duration: widget.itemDuration,
       );
       _controllers.add(controller);
-      
+
       Future.delayed(widget.staggerDelay * i, () {
         if (mounted) controller.forward();
       });
@@ -322,7 +284,7 @@ class _StaggeredListState extends State<_StaggeredList>
 
   @override
   void dispose() {
-    for (var controller in _controllers) {
+    for (final controller in _controllers) {
       controller.dispose();
     }
     super.dispose();
@@ -331,12 +293,11 @@ class _StaggeredListState extends State<_StaggeredList>
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
-    for (int i = 0; i < widget.children.length; i++) {
+    for (var i = 0; i < widget.children.length; i++) {
       children.add(
         AnimatedBuilder(
           animation: _controllers[i],
-          builder: (context, child) {
-            return Opacity(
+          builder: (context, child) => Opacity(
               opacity: _controllers[i].value,
               child: Transform.translate(
                 offset: Offset(
@@ -345,8 +306,7 @@ class _StaggeredListState extends State<_StaggeredList>
                 ),
                 child: widget.children[i],
               ),
-            );
-          },
+            ),
         ),
       );
     }
@@ -359,13 +319,13 @@ class _StaggeredListState extends State<_StaggeredList>
 }
 
 class _PulseAnimation extends StatefulWidget {
-  final Duration duration;
-  final Widget child;
 
   const _PulseAnimation({
     required this.duration,
     required this.child,
   });
+  final Duration duration;
+  final Widget child;
 
   @override
   State<_PulseAnimation> createState() => _PulseAnimationState();
@@ -391,15 +351,11 @@ class _PulseAnimationState extends State<_PulseAnimation>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
+  Widget build(BuildContext context) => AnimatedBuilder(
       animation: _controller,
-      builder: (context, child) {
-        return Transform.scale(
+      builder: (context, child) => Transform.scale(
           scale: 1 + (_controller.value * 0.1),
           child: widget.child,
-        );
-      },
+        ),
     );
-  }
 }

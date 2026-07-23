@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// بوابة المعلم - إنشاء امتحانات مخصصة
 class TeacherPortalScreen extends StatefulWidget {
@@ -33,19 +32,23 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
   }
 
   void _initializeQuestionControllers() {
-    for (var c in _questionControllers) c.dispose();
-    for (var list in _answerControllers) {
-      for (var c in list) c.dispose();
+    for (final c in _questionControllers) {
+      c.dispose();
     }
-    
+    for (final list in _answerControllers) {
+      for (final c in list) {
+        c.dispose();
+      }
+    }
+
     _questionControllers.clear();
     _answerControllers.clear();
     _correctAnswers.clear();
 
-    for (int i = 0; i < _questionCount; i++) {
+    for (var i = 0; i < _questionCount; i++) {
       _questionControllers.add(TextEditingController());
       final answers = <TextEditingController>[];
-      for (int j = 0; j < 4; j++) {
+      for (var j = 0; j < 4; j++) {
         answers.add(TextEditingController());
       }
       _answerControllers.add(answers);
@@ -56,9 +59,13 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
   @override
   void dispose() {
     _examTitleController.dispose();
-    for (var c in _questionControllers) c.dispose();
-    for (var list in _answerControllers) {
-      for (var c in list) c.dispose();
+    for (final c in _questionControllers) {
+      c.dispose();
+    }
+    for (final list in _answerControllers) {
+      for (final c in list) {
+        c.dispose();
+      }
     }
     _tabController.dispose();
     super.dispose();
@@ -76,13 +83,13 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
       'created_at': DateTime.now().toIso8601String(),
     };
 
-    for (int i = 0; i < _questionCount; i++) {
+    for (var i = 0; i < _questionCount; i++) {
       final answers = <String>[];
-      for (int j = 0; j < 4; j++) {
+      for (var j = 0; j < 4; j++) {
         answers.add(_answerControllers[i][j].text);
       }
 
-      (exam['questions'] as List<Map<String, dynamic>>).add({
+      (exam['questions']! as List<Map<String, dynamic>>).add({
         'question': _questionControllers[i].text,
         'answers': answers,
         'correct': _correctAnswers[i],
@@ -113,8 +120,7 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
       appBar: AppBar(
         title: const Text(
@@ -149,11 +155,9 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
         ],
       ),
     );
-  }
 
   /// تبويب إنشاء الامتحان
-  Widget _buildCreateExamTab() {
-    return Form(
+  Widget _buildCreateExamTab() => Form(
       key: _formKey,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -165,7 +169,8 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
             TextFormField(
               controller: _examTitleController,
               style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
-              decoration: _inputDecoration('مثال: اختبار النحو - المستوى الأول'),
+              decoration:
+                  _inputDecoration('مثال: اختبار النحو - المستوى الأول'),
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'الرجاء إدخال عنوان الامتحان';
@@ -194,12 +199,10 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
                     fontFamily: 'Cairo',
                     fontSize: 16,
                   ),
-                  items: _levels.map((level) {
-                    return DropdownMenuItem(
+                  items: _levels.map((level) => DropdownMenuItem(
                       value: level,
                       child: Text(level),
-                    );
-                  }).toList(),
+                    ),).toList(),
                   onChanged: (value) {
                     setState(() => _selectedLevel = value!);
                   },
@@ -229,9 +232,7 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
 
             // الأسئلة
             _buildSectionTitle('الأسئلة'),
-            ...List.generate(_questionCount, (index) {
-              return _buildQuestionCard(index);
-            }),
+            ...List.generate(_questionCount, _buildQuestionCard),
 
             const SizedBox(height: 30),
 
@@ -287,16 +288,14 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
         ),
       ),
     );
-  }
 
-  Widget _buildQuestionCard(int index) {
-    return Card(
+  Widget _buildQuestionCard(int index) => Card(
       margin: const EdgeInsets.only(bottom: 16),
       color: const Color(0xFF1A1A1A),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: const Color(0xFFD4AF37).withOpacity(0.3),
+          color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
         ),
       ),
       child: Padding(
@@ -357,8 +356,7 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
               ),
             ),
             const SizedBox(height: 8),
-            ...List.generate(4, (answerIndex) {
-              return Padding(
+            ...List.generate(4, (answerIndex) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
@@ -390,16 +388,13 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
                     ),
                   ],
                 ),
-              );
-            }),
+              ),),
           ],
         ),
       ),
     );
-  }
 
-  Widget _buildExamsListTab() {
-    return Center(
+  Widget _buildExamsListTab() => Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -431,20 +426,18 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
         ],
       ),
     );
-  }
 
-  Widget _buildResultsTab() {
-    return Center(
+  Widget _buildResultsTab() => const Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.bar_chart,
             size: 80,
             color: Colors.white24,
           ),
-          const SizedBox(height: 20),
-          const Text(
+          SizedBox(height: 20),
+          Text(
             'لا توجد نتائج بعد',
             style: TextStyle(
               color: Colors.white54,
@@ -455,10 +448,8 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
         ],
       ),
     );
-  }
 
-  Widget _buildSectionTitle(String title) {
-    return Padding(
+  Widget _buildSectionTitle(String title) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         title,
@@ -470,10 +461,8 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
         ),
       ),
     );
-  }
 
-  InputDecoration _inputDecoration(String hint) {
-    return InputDecoration(
+  InputDecoration _inputDecoration(String hint) => InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(color: Colors.white38),
       filled: true,
@@ -496,5 +485,4 @@ class _TeacherPortalScreenState extends State<TeacherPortalScreen>
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
-  }
 }

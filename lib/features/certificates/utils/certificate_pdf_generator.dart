@@ -1,8 +1,9 @@
 // lib/features/certificates/utils/certificate_pdf_generator.dart
 import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class CertificatePdfGenerator {
@@ -21,16 +22,15 @@ class CertificatePdfGenerator {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4.landscape,
-        build: (pw.Context context) {
-          return pw.Container(
+        build: (context) => pw.Container(
             decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: PdfColor.fromHex('D4AF37'), width: 5),
+              border:
+                  pw.Border.all(color: PdfColor.fromHex('D4AF37'), width: 5),
               borderRadius: pw.BorderRadius.circular(20),
             ),
             padding: const pw.EdgeInsets.all(40),
             child: pw.Column(
               mainAxisAlignment: pw.MainAxisAlignment.center,
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
                 pw.Text(
                   'شهادة إتمام',
@@ -49,7 +49,7 @@ class CertificatePdfGenerator {
                 pw.SizedBox(height: 30),
                 pw.Text(
                   'يشهد تطبيق أستاذ النحو العربي بأن',
-                  style: pw.TextStyle(fontSize: 20),
+                  style: const pw.TextStyle(fontSize: 20),
                 ),
                 pw.SizedBox(height: 20),
                 pw.Text(
@@ -63,7 +63,7 @@ class CertificatePdfGenerator {
                 pw.SizedBox(height: 20),
                 pw.Text(
                   'قد أتم بنجاح اختبار $category - $level',
-                  style: pw.TextStyle(fontSize: 18),
+                  style: const pw.TextStyle(fontSize: 18),
                 ),
                 pw.SizedBox(height: 30),
                 pw.Row(
@@ -71,7 +71,8 @@ class CertificatePdfGenerator {
                   children: [
                     _buildStatBox('النقاط', '$score / ${totalQuestions * 10}'),
                     pw.SizedBox(width: 30),
-                    _buildStatBox('النسبة', '${percentage.toStringAsFixed(1)}%'),
+                    _buildStatBox(
+                        'النسبة', '${percentage.toStringAsFixed(1)}%',),
                     pw.SizedBox(width: 30),
                     _buildStatBox('التقدير', grade),
                   ],
@@ -94,17 +95,17 @@ class CertificatePdfGenerator {
                 ),
               ],
             ),
-          );
-        },
+          ),
       ),
     );
 
     // Save to temp directory
     final output = await getTemporaryDirectory();
-    final filePath = '${output.path}/certificate_${completedAt.millisecondsSinceEpoch}.pdf';
+    final filePath =
+        '${output.path}/certificate_${completedAt.millisecondsSinceEpoch}.pdf';
     final file = File(filePath);
     await file.writeAsBytes(await pdf.save());
-    
+
     // Share using share_plus
     await Share.shareXFiles(
       [XFile(filePath)],
@@ -115,8 +116,7 @@ class CertificatePdfGenerator {
     );
   }
 
-  static pw.Widget _buildStatBox(String label, String value) {
-    return pw.Container(
+  static pw.Widget _buildStatBox(String label, String value) => pw.Container(
       padding: const pw.EdgeInsets.all(15),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColor.fromHex('D4AF37')),
@@ -135,10 +135,9 @@ class CertificatePdfGenerator {
           pw.SizedBox(height: 5),
           pw.Text(
             label,
-            style: pw.TextStyle(fontSize: 12),
+            style: const pw.TextStyle(fontSize: 12),
           ),
         ],
       ),
     );
-  }
 }

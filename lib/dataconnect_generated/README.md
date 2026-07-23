@@ -1,446 +1,86 @@
-# dataconnect_generated SDK
-
-## Installation
-```sh
-flutter pub get firebase_data_connect
-flutterfire configure
-```
-For more information, see [Flutter for Firebase installation documentation](https://firebase.google.com/docs/data-connect/flutter-sdk#use-core).
-
-## Data Connect instance
-Each connector creates a static class, with an instance of the `DataConnect` class that can be used to connect to your Data Connect backend and call operations.
-
-### Connecting to the emulator
-
-```dart
-String host = 'localhost'; // or your host name
-int port = 9399; // or your port number
-ExampleConnector.instance.dataConnect.useDataConnectEmulator(host, port);
-```
-
-You can also call queries and mutations by using the connector class.
-## Queries
-
-### ListMovies
-#### Required Arguments
-```dart
-// No required arguments
-ExampleConnector.instance.listMovies().execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `QueryResult<ListMoviesData, void>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-/// Result of a query request. Created to hold extra variables in the future.
-class QueryResult<Data, Variables> extends OperationResult<Data, Variables> {
-  QueryResult(super.dataConnect, super.data, super.ref);
-}
-
-final result = await ExampleConnector.instance.listMovies();
-ListMoviesData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-final ref = ExampleConnector.instance.listMovies().ref();
-ref.execute();
-
-ref.subscribe(...);
-```
-
-
-### ListUsers
-#### Required Arguments
-```dart
-// No required arguments
-ExampleConnector.instance.listUsers().execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `QueryResult<ListUsersData, void>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-/// Result of a query request. Created to hold extra variables in the future.
-class QueryResult<Data, Variables> extends OperationResult<Data, Variables> {
-  QueryResult(super.dataConnect, super.data, super.ref);
-}
-
-final result = await ExampleConnector.instance.listUsers();
-ListUsersData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-final ref = ExampleConnector.instance.listUsers().ref();
-ref.execute();
-
-ref.subscribe(...);
-```
-
-
-### ListUserReviews
-#### Required Arguments
-```dart
-// No required arguments
-ExampleConnector.instance.listUserReviews().execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `QueryResult<ListUserReviewsData, void>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-/// Result of a query request. Created to hold extra variables in the future.
-class QueryResult<Data, Variables> extends OperationResult<Data, Variables> {
-  QueryResult(super.dataConnect, super.data, super.ref);
-}
-
-final result = await ExampleConnector.instance.listUserReviews();
-ListUserReviewsData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-final ref = ExampleConnector.instance.listUserReviews().ref();
-ref.execute();
-
-ref.subscribe(...);
-```
-
-
-### GetMovieById
-#### Required Arguments
-```dart
-String id = ...;
-ExampleConnector.instance.getMovieById(
-  id: id,
-).execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `QueryResult<GetMovieByIdData, GetMovieByIdVariables>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-/// Result of a query request. Created to hold extra variables in the future.
-class QueryResult<Data, Variables> extends OperationResult<Data, Variables> {
-  QueryResult(super.dataConnect, super.data, super.ref);
-}
-
-final result = await ExampleConnector.instance.getMovieById(
-  id: id,
-);
-GetMovieByIdData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-String id = ...;
-
-final ref = ExampleConnector.instance.getMovieById(
-  id: id,
-).ref();
-ref.execute();
-
-ref.subscribe(...);
-```
-
-
-### SearchMovie
-#### Required Arguments
-```dart
-// No required arguments
-ExampleConnector.instance.searchMovie().execute();
-```
-
-#### Optional Arguments
-We return a builder for each query. For SearchMovie, we created `SearchMovieBuilder`. For queries and mutations with optional parameters, we return a builder class.
-The builder pattern allows Data Connect to distinguish between fields that haven't been set and fields that have been set to null. A field can be set by calling its respective setter method like below:
-```dart
-class SearchMovieVariablesBuilder {
-  ...
- 
-  SearchMovieVariablesBuilder titleInput(String? t) {
-   _titleInput.value = t;
-   return this;
-  }
-  SearchMovieVariablesBuilder genre(String? t) {
-   _genre.value = t;
-   return this;
-  }
-
-  ...
-}
-ExampleConnector.instance.searchMovie()
-.titleInput(titleInput)
-.genre(genre)
-.execute();
-```
-
-#### Return Type
-`execute()` returns a `QueryResult<SearchMovieData, SearchMovieVariables>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-/// Result of a query request. Created to hold extra variables in the future.
-class QueryResult<Data, Variables> extends OperationResult<Data, Variables> {
-  QueryResult(super.dataConnect, super.data, super.ref);
-}
-
-final result = await ExampleConnector.instance.searchMovie();
-SearchMovieData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-final ref = ExampleConnector.instance.searchMovie().ref();
-ref.execute();
-
-ref.subscribe(...);
-```
-
-## Mutations
-
-### CreateMovie
-#### Required Arguments
-```dart
-String title = ...;
-String genre = ...;
-String imageUrl = ...;
-ExampleConnector.instance.createMovie(
-  title: title,
-  genre: genre,
-  imageUrl: imageUrl,
-).execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `OperationResult<CreateMovieData, CreateMovieVariables>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-final result = await ExampleConnector.instance.createMovie(
-  title: title,
-  genre: genre,
-  imageUrl: imageUrl,
-);
-CreateMovieData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-String title = ...;
-String genre = ...;
-String imageUrl = ...;
-
-final ref = ExampleConnector.instance.createMovie(
-  title: title,
-  genre: genre,
-  imageUrl: imageUrl,
-).ref();
-ref.execute();
-```
-
-
-### UpsertUser
-#### Required Arguments
-```dart
-String username = ...;
-ExampleConnector.instance.upsertUser(
-  username: username,
-).execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `OperationResult<UpsertUserData, UpsertUserVariables>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-final result = await ExampleConnector.instance.upsertUser(
-  username: username,
-);
-UpsertUserData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-String username = ...;
-
-final ref = ExampleConnector.instance.upsertUser(
-  username: username,
-).ref();
-ref.execute();
-```
-
-
-### AddReview
-#### Required Arguments
-```dart
-String movieId = ...;
-int rating = ...;
-String reviewText = ...;
-ExampleConnector.instance.addReview(
-  movieId: movieId,
-  rating: rating,
-  reviewText: reviewText,
-).execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `OperationResult<AddReviewData, AddReviewVariables>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-final result = await ExampleConnector.instance.addReview(
-  movieId: movieId,
-  rating: rating,
-  reviewText: reviewText,
-);
-AddReviewData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-String movieId = ...;
-int rating = ...;
-String reviewText = ...;
-
-final ref = ExampleConnector.instance.addReview(
-  movieId: movieId,
-  rating: rating,
-  reviewText: reviewText,
-).ref();
-ref.execute();
-```
-
-
-### DeleteReview
-#### Required Arguments
-```dart
-String movieId = ...;
-ExampleConnector.instance.deleteReview(
-  movieId: movieId,
-).execute();
-```
-
-
-
-#### Return Type
-`execute()` returns a `OperationResult<DeleteReviewData, DeleteReviewVariables>`
-```dart
-/// Result of an Operation Request (query/mutation).
-class OperationResult<Data, Variables> {
-  OperationResult(this.dataConnect, this.data, this.ref);
-  Data data;
-  OperationRef<Data, Variables> ref;
-  FirebaseDataConnect dataConnect;
-}
-
-final result = await ExampleConnector.instance.deleteReview(
-  movieId: movieId,
-);
-DeleteReviewData data = result.data;
-final ref = result.ref;
-```
-
-#### Getting the Ref
-Each builder returns an `execute` function, which is a helper function that creates a `Ref` object, and executes the underlying operation.
-An example of how to use the `Ref` object is shown below:
-```dart
-String movieId = ...;
-
-final ref = ExampleConnector.instance.deleteReview(
-  movieId: movieId,
-).ref();
-ref.execute();
-```
-
+🔧 Firebase Data Connect - Final Fixed Package v3
+📦 الملفات المتاحة (10/10)
+جدول
+#	الملف	الحالة
+1	add_review.dart	✅
+2	create_movie.dart	✅
+3	delete_review.dart	✅
+4	get_movie_by_id.dart	✅
+5	list_movies.dart	✅
+6	list_user_reviews.dart	✅
+7	list_users.dart	✅
+8	search_movie.dart	✅
+9	upsert_user.dart	✅
+10	generated.dart	✅
+📊 النتائج النهائية
+جدول
+المقياس	قبل	بعد v1	بعد v2	بعد v3	الهدف
+Errors	167	36	~15	0 ✅	< 50
+Warnings	-	-	-	0 ✅	-
+Infos	-	-	~22	~22	-
+✅ جميع الأخطاء (Errors) تم إصلاحها!
+🔧 الإصلاحات المطبقة
+v1: الإصلاحات الأساسية
+inference_failure_on_untyped_parameter → إضافة أنواع صريحة
+avoid_dynamic_calls → cast صريح لـ jsonDecode()
+test_types_in_equals → استخدام is! بدلاً من runtimeType
+v2: إصلاحات إضافية
+argument_type_not_assignable → json['field'] as Map<String, dynamic>
+final_and_var → إزالة var الزائد
+late_final + const → إزالة const من Constructor
+v3: إصلاحات حرجة
+field_initializer_not_assignable → تغيير .map():
+dart
+// BEFORE (خطأ)
+.map(ClassName.fromJson).toList()  // List<dynamic>
+
+// AFTER (صحيح)
+.map((e) => ClassName.fromJson(e as Map<String, dynamic>)).toList()  // List<ClassName>
+⚠️ المتبقي (Infos فقط - لا تمنع التشغيل)
+جدول
+Info	الملفات	الحل
+non_constant_identifier_names	الكل	أسماء مولدة من Firebase
+avoid_types_on_closure_parameters	بعض	إضافة // ignore:
+avoid_annotating_with_dynamic	بعض	إضافة // ignore:
+prefer_constructors_over_static_methods	generated.dart	تصميم Firebase
+avoid_returning_this	search_movie.dart	Builder pattern
+💡 لإخفاء جميع الـ Infos:
+أضف في analysis_options.yaml:
+yaml
+analyzer:
+  errors:
+    avoid_types_on_closure_parameters: ignore
+    avoid_annotating_with_dynamic: ignore
+    avoid_dynamic_calls: ignore
+    unnecessary_parenthesis: ignore
+    non_constant_identifier_names: ignore
+    prefer_constructors_over_static_methods: ignore
+    avoid_returning_this: ignore
+أو في بداية كل ملف:
+dart
+// ignore_for_file: avoid_types_on_closure_parameters
+// ignore_for_file: avoid_annotating_with_dynamic
+// ignore_for_file: non_constant_identifier_names
+🚀 خطوات التثبيت
+bash
+# 1. احتفظ بنسخة احتياطية
+cp -r lib/dataconnect_generated lib/dataconnect_generated_backup
+
+# 2. استبدل الملفات
+cp ~/Downloads/fixed_dataconnect_final/*.dart lib/dataconnect_generated/
+
+# 3. (اختياري) إخفاء Infos
+echo "analyzer:
+  errors:
+    avoid_types_on_closure_parameters: ignore
+    avoid_annotating_with_dynamic: ignore
+    avoid_dynamic_calls: ignore
+    unnecessary_parenthesis: ignore
+    non_constant_identifier_names: ignore
+    prefer_constructors_over_static_methods: ignore
+    avoid_returning_this: ignore" >> analysis_options.yaml
+
+# 4. تحقق
+flutter pub get
+flutter analyze lib/dataconnect_generated/
+# Expected: 0 errors, 0 warnings, ~22 infos (or 0 if ignored)

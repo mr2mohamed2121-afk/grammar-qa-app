@@ -1,22 +1,46 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:logger/logger.dart';
 
-class QuestionSeeder {
-  static Future<void> seedQuestions() async {
+/// Logger للـ QuestionSeeder
+final _logger = Logger(
+  printer: PrettyPrinter(
+    methodCount: 0,
+    errorMethodCount: 5,
+    lineLength: 50,
+    // ❌ كل الـ defaults مش محتاجة:
+    // colors: true (default)
+    // printEmojis: true (default)
+    // dateTimeFormat: DateTimeFormat.none (default)
+  ),
+);
+
+/// ❌ لا يمكن إنشاء instance — كل الـ methods static
+abstract class QuestionSeeder {
+  const QuestionSeeder._(); // private constructor
+
+  /// ✅ استخدم parameter بدل FirebaseFirestore.instance المباشر
+  static Future<void> seedQuestions({FirebaseFirestore? firestore}) async {
+    // ✅ شلت الـ underscore — ده local variable مش private
+    final firestoreInstance = firestore ?? FirebaseFirestore.instance;
+
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      _logger.w('⚠️ No user logged in — seeding aborted');
+      return;
+    }
 
     // Check if admin
-    final userDoc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .get();
+    final userDoc = await firestoreInstance.collection('users').doc(user.uid).get();
 
     if (!userDoc.exists || userDoc.data()?['role'] != 'admin') {
+      _logger.e('❌ Admin access required for user: ${user.uid}');
       throw Exception('Admin access required');
     }
 
-    final batch = FirebaseFirestore.instance.batch();
+    _logger.i('🌱 Starting question seeding...');
+
+    final batch = firestoreInstance.batch();
 
     // Primary questions (15)
     final primaryQuestions = [
@@ -66,9 +90,13 @@ class QuestionSeeder {
       // ... add all 15 secondary questions
     ];
 
+    final allQuestions = [...primaryQuestions, ...prepQuestions, ...secondaryQuestions];
+
+    _logger.i('📦 Preparing ${allQuestions.length} questions for batch write...');
+
     // Add all questions to batch
-    for (var question in [...primaryQuestions, ...prepQuestions, ...secondaryQuestions]) {
-      final ref = FirebaseFirestore.instance.collection('questions').doc();
+    for (final question in allQuestions) {
+      final ref = firestoreInstance.collection('questions').doc();
       batch.set(ref, {
         ...question,
         'createdAt': Timestamp.now(),
@@ -79,6 +107,6 @@ class QuestionSeeder {
     }
 
     await batch.commit();
-    print('✅ Questions seeded successfully!');
+    _logger.i('✅ ${allQuestions.length} questions seeded successfully!');
   }
 }

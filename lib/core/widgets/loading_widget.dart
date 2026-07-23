@@ -1,10 +1,6 @@
-
 import 'package:flutter/material.dart';
 
 class LoadingWidget extends StatelessWidget {
-  final String? message;
-  final Color? color;
-  final double size;
 
   const LoadingWidget({
     super.key,
@@ -12,10 +8,12 @@ class LoadingWidget extends StatelessWidget {
     this.color,
     this.size = 40,
   });
+  final String? message;
+  final Color? color;
+  final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
+  Widget build(BuildContext context) => Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -43,13 +41,9 @@ class LoadingWidget extends StatelessWidget {
         ],
       ),
     );
-  }
 }
 
 class SkeletonLoadingWidget extends StatelessWidget {
-  final double width;
-  final double height;
-  final double borderRadius;
 
   const SkeletonLoadingWidget({
     super.key,
@@ -57,10 +51,12 @@ class SkeletonLoadingWidget extends StatelessWidget {
     this.height = 16,
     this.borderRadius = 8,
   });
+  final double width;
+  final double height;
+  final double borderRadius;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context) => Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
@@ -68,5 +64,4 @@ class SkeletonLoadingWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
       ),
     );
-  }
 }

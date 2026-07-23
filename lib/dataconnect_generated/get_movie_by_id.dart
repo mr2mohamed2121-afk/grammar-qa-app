@@ -1,64 +1,100 @@
 part of 'generated.dart';
 
-class GetMovieByIdVariablesBuilder {
-  String id;
+@immutable
+class GetMovieByIdData {
 
-  final FirebaseDataConnect _dataConnect;
-  GetMovieByIdVariablesBuilder(this._dataConnect, {required  this.id,});
-  Deserializer<GetMovieByIdData> dataDeserializer = (dynamic json)  => GetMovieByIdData.fromJson(jsonDecode(json));
-  Serializer<GetMovieByIdVariables> varsSerializer = (GetMovieByIdVariables vars) => jsonEncode(vars.toJson());
-  Future<QueryResult<GetMovieByIdData, GetMovieByIdVariables>> execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) {
-    return ref().execute(fetchPolicy: fetchPolicy);
+  const GetMovieByIdData({
+    this.movie,
+  });
+  GetMovieByIdData.fromJson(Map<String, dynamic> json)
+      : movie = json['movie'] == null
+            ? null
+            : GetMovieByIdMovie.fromJson(json['movie'] as Map<String, dynamic>);
+  final GetMovieByIdMovie? movie;
+  @override
+  int get hashCode => movie.hashCode;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! GetMovieByIdData) {
+      return false;
+    }
+
+    final otherTyped = other;
+    return movie == otherTyped.movie;
   }
 
-  QueryRef<GetMovieByIdData, GetMovieByIdVariables> ref() {
-    GetMovieByIdVariables vars= GetMovieByIdVariables(id: id,);
-    return _dataConnect.query("GetMovieById", dataDeserializer, varsSerializer, vars);
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+    if (movie != null) {
+      json['movie'] = movie!.toJson();
+    }
+    return json;
   }
 }
 
 @immutable
 class GetMovieByIdMovie {
+
+  const GetMovieByIdMovie({
+    required this.id,
+    required this.title,
+    required this.imageUrl,
+    required this.reviews, this.genre,
+    this.metadata,
+  });
+  GetMovieByIdMovie.fromJson(Map<String, dynamic> json)
+      : id = nativeFromJson<String>(json['id']),
+        title = nativeFromJson<String>(json['title']),
+        imageUrl = nativeFromJson<String>(json['imageUrl']),
+        genre = json['genre'] == null
+            ? null
+            : nativeFromJson<String>(json['genre']),
+        metadata = json['metadata'] == null
+            ? null
+            : GetMovieByIdMovieMetadata.fromJson(json['metadata'] as Map<String, dynamic>),
+        reviews = (json['reviews'] as List<dynamic>)
+            .map((e) => GetMovieByIdMovieReviews.fromJson(e as Map<String, dynamic>))
+            .toList();
   final String id;
   final String title;
   final String imageUrl;
   final String? genre;
   final GetMovieByIdMovieMetadata? metadata;
   final List<GetMovieByIdMovieReviews> reviews;
-  GetMovieByIdMovie.fromJson(dynamic json):
-  
-  id = nativeFromJson<String>(json['id']),
-  title = nativeFromJson<String>(json['title']),
-  imageUrl = nativeFromJson<String>(json['imageUrl']),
-  genre = json['genre'] == null ? null : nativeFromJson<String>(json['genre']),
-  metadata = json['metadata'] == null ? null : GetMovieByIdMovieMetadata.fromJson(json['metadata']),
-  reviews = (json['reviews'] as List<dynamic>)
-        .map((e) => GetMovieByIdMovieReviews.fromJson(e))
-        .toList();
+  @override
+  int get hashCode => Object.hashAll([
+        id.hashCode,
+        title.hashCode,
+        imageUrl.hashCode,
+        genre.hashCode,
+        metadata.hashCode,
+        reviews.hashCode,
+      ]);
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! GetMovieByIdMovie) {
       return false;
     }
 
-    final GetMovieByIdMovie otherTyped = other as GetMovieByIdMovie;
-    return id == otherTyped.id && 
-    title == otherTyped.title && 
-    imageUrl == otherTyped.imageUrl && 
-    genre == otherTyped.genre && 
-    metadata == otherTyped.metadata && 
-    reviews == otherTyped.reviews;
-    
+    final otherTyped = other;
+    return id == otherTyped.id &&
+        title == otherTyped.title &&
+        imageUrl == otherTyped.imageUrl &&
+        genre == otherTyped.genre &&
+        metadata == otherTyped.metadata &&
+        reviews == otherTyped.reviews;
   }
-  @override
-  int get hashCode => Object.hashAll([id.hashCode, title.hashCode, imageUrl.hashCode, genre.hashCode, metadata.hashCode, reviews.hashCode]);
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['id'] = nativeToJson<String>(id);
     json['title'] = nativeToJson<String>(title);
     json['imageUrl'] = nativeToJson<String>(imageUrl);
@@ -71,48 +107,50 @@ class GetMovieByIdMovie {
     json['reviews'] = reviews.map((e) => e.toJson()).toList();
     return json;
   }
-
-  GetMovieByIdMovie({
-    required this.id,
-    required this.title,
-    required this.imageUrl,
-    this.genre,
-    this.metadata,
-    required this.reviews,
-  });
 }
 
 @immutable
 class GetMovieByIdMovieMetadata {
+
+  const GetMovieByIdMovieMetadata({
+    this.rating,
+    this.releaseYear,
+    this.description,
+  });
+  GetMovieByIdMovieMetadata.fromJson(Map<String, dynamic> json)
+      : rating = json['rating'] == null
+            ? null
+            : nativeFromJson<double>(json['rating']),
+        releaseYear = json['releaseYear'] == null
+            ? null
+            : nativeFromJson<int>(json['releaseYear']),
+        description = json['description'] == null
+            ? null
+            : nativeFromJson<String>(json['description']);
   final double? rating;
   final int? releaseYear;
   final String? description;
-  GetMovieByIdMovieMetadata.fromJson(dynamic json):
-  
-  rating = json['rating'] == null ? null : nativeFromJson<double>(json['rating']),
-  releaseYear = json['releaseYear'] == null ? null : nativeFromJson<int>(json['releaseYear']),
-  description = json['description'] == null ? null : nativeFromJson<String>(json['description']);
+  @override
+  int get hashCode => Object.hashAll(
+      [rating.hashCode, releaseYear.hashCode, description.hashCode],);
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! GetMovieByIdMovieMetadata) {
       return false;
     }
 
-    final GetMovieByIdMovieMetadata otherTyped = other as GetMovieByIdMovieMetadata;
-    return rating == otherTyped.rating && 
-    releaseYear == otherTyped.releaseYear && 
-    description == otherTyped.description;
-    
+    final otherTyped = other;
+    return rating == otherTyped.rating &&
+        releaseYear == otherTyped.releaseYear &&
+        description == otherTyped.description;
   }
-  @override
-  int get hashCode => Object.hashAll([rating.hashCode, releaseYear.hashCode, description.hashCode]);
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     if (rating != null) {
       json['rating'] = nativeToJson<double?>(rating);
     }
@@ -124,48 +162,53 @@ class GetMovieByIdMovieMetadata {
     }
     return json;
   }
-
-  GetMovieByIdMovieMetadata({
-    this.rating,
-    this.releaseYear,
-    this.description,
-  });
 }
 
 @immutable
 class GetMovieByIdMovieReviews {
+
+  const GetMovieByIdMovieReviews({
+    required this.reviewDate, required this.user, this.reviewText,
+    this.rating,
+  });
+  GetMovieByIdMovieReviews.fromJson(Map<String, dynamic> json)
+      : reviewText = json['reviewText'] == null
+            ? null
+            : nativeFromJson<String>(json['reviewText']),
+        reviewDate = nativeFromJson<DateTime>(json['reviewDate']),
+        rating =
+            json['rating'] == null ? null : nativeFromJson<int>(json['rating']),
+        user = GetMovieByIdMovieReviewsUser.fromJson(json['user'] as Map<String, dynamic>);
   final String? reviewText;
   final DateTime reviewDate;
   final int? rating;
   final GetMovieByIdMovieReviewsUser user;
-  GetMovieByIdMovieReviews.fromJson(dynamic json):
-  
-  reviewText = json['reviewText'] == null ? null : nativeFromJson<String>(json['reviewText']),
-  reviewDate = nativeFromJson<DateTime>(json['reviewDate']),
-  rating = json['rating'] == null ? null : nativeFromJson<int>(json['rating']),
-  user = GetMovieByIdMovieReviewsUser.fromJson(json['user']);
+  @override
+  int get hashCode => Object.hashAll([
+        reviewText.hashCode,
+        reviewDate.hashCode,
+        rating.hashCode,
+        user.hashCode,
+      ]);
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! GetMovieByIdMovieReviews) {
       return false;
     }
 
-    final GetMovieByIdMovieReviews otherTyped = other as GetMovieByIdMovieReviews;
-    return reviewText == otherTyped.reviewText && 
-    reviewDate == otherTyped.reviewDate && 
-    rating == otherTyped.rating && 
-    user == otherTyped.user;
-    
+    final otherTyped = other;
+    return reviewText == otherTyped.reviewText &&
+        reviewDate == otherTyped.reviewDate &&
+        rating == otherTyped.rating &&
+        user == otherTyped.user;
   }
-  @override
-  int get hashCode => Object.hashAll([reviewText.hashCode, reviewDate.hashCode, rating.hashCode, user.hashCode]);
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     if (reviewText != null) {
       json['reviewText'] = nativeToJson<String?>(reviewText);
     }
@@ -176,122 +219,98 @@ class GetMovieByIdMovieReviews {
     json['user'] = user.toJson();
     return json;
   }
-
-  GetMovieByIdMovieReviews({
-    this.reviewText,
-    required this.reviewDate,
-    this.rating,
-    required this.user,
-  });
 }
 
 @immutable
 class GetMovieByIdMovieReviewsUser {
+
+  const GetMovieByIdMovieReviewsUser({
+    required this.id,
+    required this.username,
+  });
+  GetMovieByIdMovieReviewsUser.fromJson(Map<String, dynamic> json)
+      : id = nativeFromJson<String>(json['id']),
+        username = nativeFromJson<String>(json['username']);
   final String id;
   final String username;
-  GetMovieByIdMovieReviewsUser.fromJson(dynamic json):
-  
-  id = nativeFromJson<String>(json['id']),
-  username = nativeFromJson<String>(json['username']);
+  @override
+  int get hashCode => Object.hashAll([id.hashCode, username.hashCode]);
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! GetMovieByIdMovieReviewsUser) {
       return false;
     }
 
-    final GetMovieByIdMovieReviewsUser otherTyped = other as GetMovieByIdMovieReviewsUser;
-    return id == otherTyped.id && 
-    username == otherTyped.username;
-    
+    final otherTyped = other;
+    return id == otherTyped.id && username == otherTyped.username;
   }
-  @override
-  int get hashCode => Object.hashAll([id.hashCode, username.hashCode]);
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['id'] = nativeToJson<String>(id);
     json['username'] = nativeToJson<String>(username);
     return json;
   }
-
-  GetMovieByIdMovieReviewsUser({
-    required this.id,
-    required this.username,
-  });
-}
-
-@immutable
-class GetMovieByIdData {
-  final GetMovieByIdMovie? movie;
-  GetMovieByIdData.fromJson(dynamic json):
-  
-  movie = json['movie'] == null ? null : GetMovieByIdMovie.fromJson(json['movie']);
-  @override
-  bool operator ==(Object other) {
-    if(identical(this, other)) {
-      return true;
-    }
-    if(other.runtimeType != runtimeType) {
-      return false;
-    }
-
-    final GetMovieByIdData otherTyped = other as GetMovieByIdData;
-    return movie == otherTyped.movie;
-    
-  }
-  @override
-  int get hashCode => movie.hashCode;
-  
-
-  Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
-    if (movie != null) {
-      json['movie'] = movie!.toJson();
-    }
-    return json;
-  }
-
-  GetMovieByIdData({
-    this.movie,
-  });
 }
 
 @immutable
 class GetMovieByIdVariables {
+
+  const GetMovieByIdVariables({
+    required this.id,
+  });
+  @Deprecated(
+      'fromJson is deprecated for Variable classes as they are no longer required for deserialization.',)
+  GetMovieByIdVariables.fromJson(Map<String, dynamic> json)
+      : id = nativeFromJson<String>(json['id']);
   final String id;
-  @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
-  GetMovieByIdVariables.fromJson(Map<String, dynamic> json):
-  
-  id = nativeFromJson<String>(json['id']);
+  @override
+  int get hashCode => id.hashCode;
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! GetMovieByIdVariables) {
       return false;
     }
 
-    final GetMovieByIdVariables otherTyped = other as GetMovieByIdVariables;
+    final otherTyped = other;
     return id == otherTyped.id;
-    
   }
-  @override
-  int get hashCode => id.hashCode;
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['id'] = nativeToJson<String>(id);
     return json;
   }
-
-  GetMovieByIdVariables({
-    required this.id,
-  });
 }
 
+class GetMovieByIdVariablesBuilder {
+  GetMovieByIdVariablesBuilder(
+    this._dataConnect, {
+    required this.id,
+  });
+  String id;
+
+  final FirebaseDataConnect _dataConnect;
+  Deserializer<GetMovieByIdData> dataDeserializer =
+      (json) => GetMovieByIdData.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  Serializer<GetMovieByIdVariables> varsSerializer =
+      (vars) => jsonEncode(vars.toJson());
+  Future<QueryResult<GetMovieByIdData, GetMovieByIdVariables>> execute(
+      {QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache,}) => ref().execute(fetchPolicy: fetchPolicy);
+
+  QueryRef<GetMovieByIdData, GetMovieByIdVariables> ref() {
+    final vars = GetMovieByIdVariables(
+      id: id,
+    );
+    return _dataConnect.query(
+        'GetMovieById', dataDeserializer, varsSerializer, vars,);
+  }
+}

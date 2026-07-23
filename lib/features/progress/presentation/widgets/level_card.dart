@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../domain/entities/level_entity.dart';
-import '../../../../core/utils/app_colors.dart';
+import 'package:grammar_qa_app/core/utils/app_colors.dart';
+import 'package:grammar_qa_app/features/levels/domain/entities/level_entity.dart';
 
 class LevelCard extends StatelessWidget {
+  const LevelCard({
+    required this.level,
+    super.key,
+    this.onTap,
+  });
   final LevelEntity level;
   final VoidCallback? onTap;
-
-  const LevelCard({
-    Key? key,
-    required this.level,
-    this.onTap,
-  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +23,13 @@ class LevelCard extends StatelessWidget {
           color: level.isUnlocked ? Colors.white : Colors.grey[100],
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: level.isUnlocked
-                ? levelColor.withOpacity(0.3)
-                : Colors.grey[300]!,
+            color: level.isUnlocked ? levelColor.withValues(alpha: 0.3) : Colors.grey[300]!,
             width: 2,
           ),
           boxShadow: level.isUnlocked
               ? [
                   BoxShadow(
-                    color: levelColor.withOpacity(0.1),
+                    color: levelColor.withValues(alpha: 0.1),
                     blurRadius: 20,
                     spreadRadius: 5,
                     offset: const Offset(0, 8),
@@ -51,24 +48,20 @@ class LevelCard extends StatelessWidget {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: level.isUnlocked
-                        ? levelColor.withOpacity(0.1)
-                        : Colors.grey[300],
+                    color: level.isUnlocked ? levelColor.withValues(alpha: 0.1) : Colors.grey[300],
                     shape: BoxShape.circle,
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(20.0),
+                padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [
                     Container(
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: level.isUnlocked
-                            ? levelColor.withOpacity(0.1)
-                            : Colors.grey[200],
+                        color: level.isUnlocked ? levelColor.withValues(alpha: 0.1) : Colors.grey[200],
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Center(
@@ -91,26 +84,29 @@ class LevelCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: level.isUnlocked
-                                        ? Colors.grey[800]
-                                        : Colors.grey[500],
+                                    color: level.isUnlocked ? Colors.grey[800] : Colors.grey[500],
                                   ),
                                 ),
                               ),
                               if (!level.isUnlocked)
-                                const Icon(Icons.lock, color: Colors.grey, size: 20)
+                                const Icon(
+                                  Icons.lock,
+                                  color: Colors.grey,
+                                  size: 20,
+                                )
                               else
-                                Icon(Icons.arrow_forward_ios,
-                                    color: levelColor, size: 16),
+                                Icon(
+                                  Icons.arrow_forward_ios,
+                                  color: levelColor,
+                                  size: 16,
+                                ),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Text(
                             level.description,
                             style: TextStyle(
-                              color: level.isUnlocked
-                                  ? Colors.grey[600]
-                                  : Colors.grey[400],
+                              color: level.isUnlocked ? Colors.grey[600] : Colors.grey[400],
                               fontSize: 13,
                             ),
                             maxLines: 2,
@@ -122,8 +118,7 @@ class LevelCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       '${(level.progress * 100).toInt()}% مكتمل',
@@ -149,7 +144,8 @@ class LevelCard extends StatelessWidget {
                                     value: level.progress,
                                     backgroundColor: Colors.grey[200],
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                        levelColor),
+                                      levelColor,
+                                    ),
                                     minHeight: 6,
                                   ),
                                 ),
@@ -158,8 +154,11 @@ class LevelCard extends StatelessWidget {
                           else
                             Row(
                               children: [
-                                Icon(Icons.lock_outline,
-                                    color: Colors.grey[400], size: 14),
+                                Icon(
+                                  Icons.lock_outline,
+                                  color: Colors.grey[400],
+                                  size: 14,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
                                   'يتطلب ${level.requiredPoints} نقطة',

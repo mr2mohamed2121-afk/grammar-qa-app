@@ -1,6 +1,35 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class LeaderboardEntry {
+  LeaderboardEntry({
+    required this.userId,
+    required this.userName,
+    required this.totalScore,
+    required this.totalQuizzes,
+    required this.averageScore,
+    required this.bestScore,
+    required this.lastUpdated,
+    this.userPhotoUrl,
+  });
+
+  /// ✅ NEW: fromDocumentSnapshot factory
+  factory LeaderboardEntry.fromDocumentSnapshot(DocumentSnapshot<Object?> doc) {
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+    return LeaderboardEntry.fromFirestore(data, doc.id);
+  }
+
+  /// ✅ CHANGED: Now accepts Map + documentId (consistent pattern)
+  factory LeaderboardEntry.fromFirestore(Map<String, dynamic> data, String documentId) => LeaderboardEntry(
+    userId: documentId,
+    userName: data['userName'] as String? ?? 'مستخدم مجهول',
+    userPhotoUrl: data['userPhotoUrl'] as String?,
+    totalScore: data['totalScore'] as int? ?? 0,
+    totalQuizzes: data['totalQuizzes'] as int? ?? 0,
+    averageScore: (data['averageScore'] as num? ?? 0.0).toDouble(),
+    bestScore: data['bestScore'] as int? ?? 0,
+    lastUpdated: (data['lastUpdated'] as Timestamp?)?.toDate() ?? DateTime.now(),
+  );
+
   final String userId;
   final String userName;
   final String? userPhotoUrl;
@@ -10,40 +39,13 @@ class LeaderboardEntry {
   final int bestScore;
   final DateTime lastUpdated;
 
-  LeaderboardEntry({
-    required this.userId,
-    required this.userName,
-    this.userPhotoUrl,
-    required this.totalScore,
-    required this.totalQuizzes,
-    required this.averageScore,
-    required this.bestScore,
-    required this.lastUpdated,
-  });
-
-  factory LeaderboardEntry.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
-    return LeaderboardEntry(
-      userId: doc.id,
-      userName: data['userName'] ?? 'مستخدم مجهول',
-      userPhotoUrl: data['userPhotoUrl'],
-      totalScore: data['totalScore'] ?? 0,
-      totalQuizzes: data['totalQuizzes'] ?? 0,
-      averageScore: (data['averageScore'] ?? 0.0).toDouble(),
-      bestScore: data['bestScore'] ?? 0,
-      lastUpdated: (data['lastUpdated'] as Timestamp?)?.toDate() ?? DateTime.now(),
-    );
-  }
-
-  Map<String, dynamic> toFirestore() {
-    return {
-      'userName': userName,
-      'userPhotoUrl': userPhotoUrl,
-      'totalScore': totalScore,
-      'totalQuizzes': totalQuizzes,
-      'averageScore': averageScore,
-      'bestScore': bestScore,
-      'lastUpdated': Timestamp.fromDate(lastUpdated),
-    };
-  }
+  Map<String, dynamic> toFirestore() => {
+    'userName': userName,
+    'userPhotoUrl': userPhotoUrl,
+    'totalScore': totalScore,
+    'totalQuizzes': totalQuizzes,
+    'averageScore': averageScore,
+    'bestScore': bestScore,
+    'lastUpdated': Timestamp.fromDate(lastUpdated),
+  };
 }

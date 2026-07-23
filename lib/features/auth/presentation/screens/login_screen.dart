@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../bloc/auth_bloc.dart';
+import 'package:grammar_qa_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grammar_qa_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:grammar_qa_app/features/auth/presentation/bloc/auth_state.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,265 +15,143 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _nameController = TextEditingController();
+  final _resetEmailController = TextEditingController();
 
-  bool _isLoading = false;
-  bool _isSignUp = false;
   bool _obscurePassword = true;
-  String? _errorMessage;
+
+  @override
+  Widget build(BuildContext context) => BlocConsumer<AuthBloc, AuthState>(
+        listener: (context, state) {
+          if (state is AuthAuthenticated) {
+            Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+          } else if (state is AuthError) {
+            _showError(state.message);
+          } else if (state is PasswordResetSent) {
+            _showSuccess('تم إرسال رابط إعادة التعيين إلى بريدك');
+          }
+        },
+        builder: (context, state) {
+          final isLoading = state is AuthLoading;
+
+          return Scaffold(
+            body: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF0A0A1A), Color(0xFF1A1A2E), Color(0xFF16213E)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.menu_book_rounded, size: 80, color: Color(0xFFD4AF37)),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'أستاذ النحو العربي',
+                            style: TextStyle(
+                                fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white, fontFamily: 'Cairo'),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'تسجيل الدخول',
+                            style: TextStyle(
+                                fontSize: 18, color: Colors.white.withValues(alpha: 0.7), fontFamily: 'Cairo'),
+                          ),
+                          const SizedBox(height: 40),
+                          _buildTextField(
+                            controller: _emailController,
+                            label: 'البريد الإلكتروني',
+                            icon: Icons.email,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            validator: _validateEmail,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildTextField(
+                            controller: _passwordController,
+                            label: 'كلمة المرور',
+                            icon: Icons.lock,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            suffixIcon: IconButton(
+                              icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                  color: Colors.white70),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                            validator: _validatePassword,
+                          ),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 52,
+                            child: ElevatedButton(
+                              onPressed: isLoading ? null : _submit,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFD4AF37),
+                                foregroundColor: Colors.black,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              child: isLoading
+                                  ? const CircularProgressIndicator(color: Colors.black)
+                                  : const Text('دخول',
+                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'Cairo')),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              onPressed: isLoading ? null : _signInWithGoogle,
+                              icon: const Icon(Icons.g_mobiledata, size: 30, color: Colors.white),
+                              label: const Text(
+                                'تسجيل الدخول بواسطة Google',
+                                style: TextStyle(color: Colors.white, fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Colors.white24),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextButton(
+                            onPressed: isLoading ? null : _showResetPasswordDialog,
+                            child: const Text('نسيت كلمة المرور؟',
+                                style: TextStyle(color: Colors.white70, fontFamily: 'Cairo')),
+                          ),
+                          TextButton(
+                            onPressed: isLoading ? null : () => Navigator.pushNamed(context, '/register'),
+                            child: const Text(
+                              'ليس لديك حساب؟ إنشاء حساب',
+                              style: TextStyle(color: Color(0xFFD4AF37), fontFamily: 'Cairo'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _nameController.dispose();
+    _resetEmailController.dispose();
     super.dispose();
-  }
-
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-
-    if (_isSignUp) {
-      context.read<AuthBloc>().add(SignUpRequested(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-        name: _nameController.text.trim(),
-      ));
-    } else {
-      context.read<AuthBloc>().add(SignInRequested(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      ));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listener: (context, state) {
-        if (state is AuthLoading) {
-          setState(() => _isLoading = true);
-        } else {
-          setState(() => _isLoading = false);
-        }
-
-        if (state is AuthError) {
-          setState(() => _errorMessage = state.message);
-        }
-
-        if (state is PasswordResetSent) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('تم إرسال رابط إعادة التعيين إلى بريدك'),
-              backgroundColor: Color(0xFF1E3A5F),
-            ),
-          );
-        }
-      },
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                const Color(0xFF0A0A1A),
-                const Color(0xFF1A1A2E),
-                const Color(0xFF16213E),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.menu_book_rounded,
-                        size: 80,
-                        color: Color(0xFFD4AF37),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'أستاذ النحو العربي',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          fontFamily: 'Cairo',
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _isSignUp ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.white.withValues(alpha: 0.7),
-                          fontFamily: 'Cairo',
-                        ),
-                      ),
-                      const SizedBox(height: 40),
-
-                      if (_isSignUp) ...[
-                        _buildTextField(
-                          controller: _nameController,
-                          label: 'الاسم',
-                          icon: Icons.person,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'الرجاء إدخال الاسم';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      _buildTextField(
-                        controller: _emailController,
-                        label: 'البريد الإلكتروني',
-                        icon: Icons.email,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'الرجاء إدخال البريد الإلكتروني';
-                          }
-                          if (!value.contains('@')) {
-                            return 'البريد الإلكتروني غير صالح';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      _buildTextField(
-                        controller: _passwordController,
-                        label: 'كلمة المرور',
-                        icon: Icons.lock,
-                        obscureText: _obscurePassword,
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                            color: Colors.white70,
-                          ),
-                          onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
-                          },
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'الرجاء إدخال كلمة المرور';
-                          }
-                          if (_isSignUp && value.length < 6) {
-                            return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      if (_errorMessage != null)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.red.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.error_outline, color: Colors.red, size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _errorMessage!,
-                                  style: const TextStyle(
-                                    color: Colors.red,
-                                    fontFamily: 'Cairo',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (_errorMessage != null) const SizedBox(height: 16),
-
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD4AF37),
-                            foregroundColor: Colors.black,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            disabledBackgroundColor: const Color(0xFFD4AF37).withValues(alpha: 0.5),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-                                  ),
-                                )
-                              : Text(
-                                  _isSignUp ? 'إنشاء حساب' : 'تسجيل الدخول',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: 'Cairo',
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _isSignUp = !_isSignUp;
-                            _errorMessage = null;
-                          });
-                        },
-                        child: Text(
-                          _isSignUp
-                              ? 'لديك حساب بالفعل؟ تسجيل الدخول'
-                              : 'ليس لديك حساب؟ إنشاء حساب',
-                          style: const TextStyle(
-                            color: Color(0xFFD4AF37),
-                            fontFamily: 'Cairo',
-                          ),
-                        ),
-                      ),
-
-                      if (!_isSignUp)
-                        TextButton(
-                          onPressed: _showForgotPasswordDialog,
-                          child: const Text(
-                            'نسيت كلمة المرور؟',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontFamily: 'Cairo',
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildTextField({
@@ -284,104 +162,140 @@ class _LoginScreenState extends State<LoginScreen> {
     bool obscureText = false,
     Widget? suffixIcon,
     String? Function(String?)? validator,
-  }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      obscureText: obscureText,
-      style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(
-          color: Colors.white.withValues(alpha: 0.7),
-          fontFamily: 'Cairo',
+    TextInputAction? textInputAction,
+    void Function(String)? onFieldSubmitted,
+  }) =>
+      TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        obscureText: obscureText,
+        textInputAction: textInputAction,
+        onFieldSubmitted: onFieldSubmitted,
+        style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontFamily: 'Cairo'),
+          prefixIcon: Icon(icon, color: const Color(0xFFD4AF37)),
+          suffixIcon: suffixIcon,
+          filled: true,
+          fillColor: Colors.white.withValues(alpha: 0.05),
+          border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+          enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+          focusedBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0xFFD4AF37))),
+          errorBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Colors.red)),
+          focusedErrorBorder: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Colors.red)),
         ),
-        prefixIcon: Icon(icon, color: const Color(0xFFD4AF37)),
-        suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.05),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD4AF37)),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        errorStyle: const TextStyle(fontFamily: 'Cairo'),
-      ),
-      validator: validator,
+        validator: validator,
+      );
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message, style: const TextStyle(fontFamily: 'Cairo')), backgroundColor: Colors.red),
     );
   }
 
-  void _showForgotPasswordDialog() {
-    final emailController = TextEditingController();
-
-    showDialog(
+  Future<void> _showResetPasswordDialog() async {
+    _resetEmailController.text = _emailController.text.trim();
+    await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF16213E),
-        title: const Text(
-          'إعادة تعيين كلمة المرور',
-          style: TextStyle(
-            color: Colors.white,
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: TextField(
-          controller: emailController,
-          style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
-          decoration: InputDecoration(
-            labelText: 'البريد الإلكتروني',
-            labelStyle: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontFamily: 'Cairo',
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1A2E),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFD4AF37))),
+        title: const Text('استعادة كلمة المرور',
+            style: TextStyle(color: Colors.white, fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('أدخل بريدك الإلكتروني لإرسال رابط إعادة التعيين',
+                style: TextStyle(color: Colors.white70, fontFamily: 'Cairo', fontSize: 14),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _resetEmailController,
+              keyboardType: TextInputType.emailAddress,
+              style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+              decoration: InputDecoration(
+                labelText: 'البريد الإلكتروني',
+                labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontFamily: 'Cairo'),
+                prefixIcon: const Icon(Icons.email, color: Color(0xFFD4AF37)),
+                filled: true,
+                fillColor: Colors.white.withValues(alpha: 0.05),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+                enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
+                focusedBorder: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                    borderSide: BorderSide(color: Color(0xFFD4AF37))),
+              ),
+              validator: _validateEmail,
             ),
-            prefixIcon: const Icon(Icons.email, color: Color(0xFFD4AF37)),
-            filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.05),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          keyboardType: TextInputType.emailAddress,
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'إلغاء',
-              style: TextStyle(color: Colors.white70, fontFamily: 'Cairo'),
-            ),
-          ),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء', style: TextStyle(color: Colors.white70, fontFamily: 'Cairo'))),
           ElevatedButton(
             onPressed: () {
-              final email = emailController.text.trim();
-              if (email.isNotEmpty && email.contains('@')) {
-                context.read<AuthBloc>().add(
-                  PasswordResetRequested(email: email),
-                );
-                Navigator.pop(context);
-              }
+              if (_resetEmailController.text.trim().isEmpty) return;
+              context.read<AuthBloc>().add(PasswordResetRequested(email: _resetEmailController.text.trim()));
+              Navigator.pop(dialogContext);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD4AF37),
-              foregroundColor: Colors.black,
-            ),
-            child: const Text(
-              'إرسال',
-              style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold),
-            ),
+                backgroundColor: const Color(0xFFD4AF37),
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            child: const Text('إرسال', style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
+  }
+
+  void _showSuccess(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+          content: Text(message, style: const TextStyle(fontFamily: 'Cairo')),
+          backgroundColor: const Color(0xFF1E3A5F)),
+    );
+  }
+
+  void _signInWithGoogle() {
+    context.read<AuthBloc>().add(const GoogleSignInRequested());
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    context.read<AuthBloc>().add(
+          SignInRequested(
+            email: _emailController.text.trim(),
+            password: _passwordController.text.trim(),
+          ),
+        );
+  }
+
+  String? _validateEmail(String? value) {
+    if (value == null || value.trim().isEmpty) return 'الرجاء إدخال البريد الإلكتروني';
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!emailRegex.hasMatch(value.trim())) return 'بريد إلكتروني غير صالح';
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'الرجاء إدخال كلمة المرور';
+    if (value.length < 6) return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+    return null;
   }
 }

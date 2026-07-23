@@ -1,129 +1,111 @@
 part of 'generated.dart';
 
-class DeleteReviewVariablesBuilder {
-  String movieId;
-
-  final FirebaseDataConnect _dataConnect;
-  DeleteReviewVariablesBuilder(this._dataConnect, {required  this.movieId,});
-  Deserializer<DeleteReviewData> dataDeserializer = (dynamic json)  => DeleteReviewData.fromJson(jsonDecode(json));
-  Serializer<DeleteReviewVariables> varsSerializer = (DeleteReviewVariables vars) => jsonEncode(vars.toJson());
-  Future<OperationResult<DeleteReviewData, DeleteReviewVariables>> execute() {
-    return ref().execute();
-  }
-
-  MutationRef<DeleteReviewData, DeleteReviewVariables> ref() {
-    DeleteReviewVariables vars= DeleteReviewVariables(movieId: movieId,);
-    return _dataConnect.mutation("DeleteReview", dataDeserializer, varsSerializer, vars);
-  }
-}
-
-@immutable
-class DeleteReviewReviewDelete {
-  final String userId;
-  final String movieId;
-  DeleteReviewReviewDelete.fromJson(dynamic json):
-  
-  userId = nativeFromJson<String>(json['userId']),
-  movieId = nativeFromJson<String>(json['movieId']);
-  @override
-  bool operator ==(Object other) {
-    if(identical(this, other)) {
-      return true;
-    }
-    if(other.runtimeType != runtimeType) {
-      return false;
-    }
-
-    final DeleteReviewReviewDelete otherTyped = other as DeleteReviewReviewDelete;
-    return userId == otherTyped.userId && 
-    movieId == otherTyped.movieId;
-    
-  }
-  @override
-  int get hashCode => Object.hashAll([userId.hashCode, movieId.hashCode]);
-  
-
-  Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
-    json['userId'] = nativeToJson<String>(userId);
-    json['movieId'] = nativeToJson<String>(movieId);
-    return json;
-  }
-
-  DeleteReviewReviewDelete({
-    required this.userId,
-    required this.movieId,
-  });
-}
-
 @immutable
 class DeleteReviewData {
+  const DeleteReviewData({this.review_delete});
+  DeleteReviewData.fromJson(Map<String, dynamic> json)
+    : review_delete = json['review_delete'] == null
+          ? null
+          : DeleteReviewReviewDelete.fromJson(json['review_delete'] as Map<String, dynamic>);
   final DeleteReviewReviewDelete? review_delete;
-  DeleteReviewData.fromJson(dynamic json):
-  
-  review_delete = json['review_delete'] == null ? null : DeleteReviewReviewDelete.fromJson(json['review_delete']);
+  @override
+  int get hashCode => review_delete.hashCode;
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! DeleteReviewData) {
       return false;
     }
 
-    final DeleteReviewData otherTyped = other as DeleteReviewData;
+    final otherTyped = other;
     return review_delete == otherTyped.review_delete;
-    
   }
-  @override
-  int get hashCode => review_delete.hashCode;
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     if (review_delete != null) {
       json['review_delete'] = review_delete!.toJson();
     }
     return json;
   }
+}
 
-  DeleteReviewData({
-    this.review_delete,
-  });
+@immutable
+class DeleteReviewReviewDelete {
+  const DeleteReviewReviewDelete({required this.userId, required this.movieId});
+  DeleteReviewReviewDelete.fromJson(Map<String, dynamic> json)
+    : userId = nativeFromJson<String>(json['userId']),
+      movieId = nativeFromJson<String>(json['movieId']);
+  final String userId;
+  final String movieId;
+  @override
+  int get hashCode => Object.hashAll([userId.hashCode, movieId.hashCode]);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! DeleteReviewReviewDelete) {
+      return false;
+    }
+
+    final otherTyped = other;
+    return userId == otherTyped.userId && movieId == otherTyped.movieId;
+  }
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+    json['userId'] = nativeToJson<String>(userId);
+    json['movieId'] = nativeToJson<String>(movieId);
+    return json;
+  }
 }
 
 @immutable
 class DeleteReviewVariables {
-  final String movieId;
+  const DeleteReviewVariables({required this.movieId});
   @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
-  DeleteReviewVariables.fromJson(Map<String, dynamic> json):
-  
-  movieId = nativeFromJson<String>(json['movieId']);
+  DeleteReviewVariables.fromJson(Map<String, dynamic> json) : movieId = nativeFromJson<String>(json['movieId']);
+  final String movieId;
+  @override
+  int get hashCode => movieId.hashCode;
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! DeleteReviewVariables) {
       return false;
     }
 
-    final DeleteReviewVariables otherTyped = other as DeleteReviewVariables;
+    final otherTyped = other;
     return movieId == otherTyped.movieId;
-    
   }
-  @override
-  int get hashCode => movieId.hashCode;
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['movieId'] = nativeToJson<String>(movieId);
     return json;
   }
-
-  DeleteReviewVariables({
-    required this.movieId,
-  });
 }
 
+class DeleteReviewVariablesBuilder {
+  DeleteReviewVariablesBuilder(this._dataConnect, {required this.movieId});
+  String movieId;
+
+  final FirebaseDataConnect _dataConnect;
+  Deserializer<DeleteReviewData> dataDeserializer = (String json) =>
+      DeleteReviewData.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  Serializer<DeleteReviewVariables> varsSerializer = (dynamic vars) => jsonEncode((vars).toJson());
+  Future<OperationResult<DeleteReviewData, DeleteReviewVariables>> execute() => ref().execute();
+
+  MutationRef<DeleteReviewData, DeleteReviewVariables> ref() {
+    final vars = DeleteReviewVariables(movieId: movieId);
+    return _dataConnect.mutation('DeleteReview', dataDeserializer, varsSerializer, vars);
+  }
+}

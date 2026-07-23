@@ -1,136 +1,68 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../../../core/errors/exceptions.dart';
-import '../../domain/entities/user_entity.dart';
+import 'package:grammar_qa_app/features/auth/domain/entities/user_entity.dart';
 
-class AuthRemoteSource {
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+/// ═══════════════════════════════════════════════════════════════
+/// 🔐 AuthRemoteSource (Contract)
+/// Abstract remote data source for Firebase Authentication & Firestore.
+/// This contract defines the boundary between the data layer and
+/// the Firebase implementation, enabling testability and swappability.
+/// ═══════════════════════════════════════════════════════════════
+abstract class AuthRemoteSource {
+  /// Stream of authentication state changes.
+  /// Emits [UserEntity] when signed in, or null when signed out.
+  Stream<UserEntity?> get authStateChanges;
 
-  AuthRemoteSource(this._auth, this._firestore);
+  /// Returns the currently signed-in Firebase user (raw).
+  /// Prefer [getCurrentUser] for domain-layer consumption.
+  dynamic get currentFirebaseUser;
 
-  Stream<UserEntity?> get authStateChanges {
-    return _auth.authStateChanges().asyncMap((firebaseUser) async {
-      if (firebaseUser == null) return null;
-      return await _getUserData(firebaseUser.uid);
-    });
-  }
+  /// Whether the current user's email is verified.
+  bool get isEmailVerified;
 
-  Future<UserEntity?> _getUserData(String uid) async {
-    try {
-      final doc = await _firestore.collection('users').doc(uid).get();
-      if (!doc.exists) return null;
+  /// Whether a user is currently signed in.
+  bool get isSignedIn;
 
-      final data = doc.data()!;
-      return UserEntity(
-        id: uid,
-        email: data['email'] ?? '',
-        name: data['name'] ?? '',
-        isAdmin: data['isAdmin'] ?? false,
-        isPremium: data['isPremium'] ?? false,
-        photoUrl: data['photoUrl'],
-        createdAt: DateTime.parse(data['createdAt']),
-        premiumPlan: data['premiumPlan'],
-        premiumExpiresAt: data['premiumExpiresAt'] != null
-            ? DateTime.parse(data['premiumExpiresAt'])
-            : null,
-        availableCards: data['availableCards'],
-      );
-    } catch (e) {
-      return null;
-    }
-  }
+  /// Permanently deletes the current user account and their Firestore data.
+  Future<void> deleteAccount();
 
-  Future<UserEntity> signInWithEmailAndPassword(String email, String password) async {
-    try {
-      final result = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+  /// Retrieves the current user from Firebase + Firestore.
+  /// Returns null if no user is signed in.
+  Future<UserEntity?> getCurrentUser();
 
-      if (result.user == null) {
-        throw AuthException('فشل تسجيل الدخول');
-      }
+  /// Re-authenticates the current user with their password.
+  /// Required for sensitive operations (delete, update email, etc.).
+  Future<void> reauthenticate(String password);
 
-      final user = await _getUserData(result.user!.uid);
-      if (user == null) {
-        throw AuthException('لم يتم العثور على بيانات المستخدم');
-      }
+  /// Sends a password reset email to the given address.
+  Future<void> resetPassword(String email);
 
-      return user;
-    } on FirebaseAuthException catch (e) {
-      throw AuthException(_handleAuthError(e));
-    } catch (e) {
-      throw ServerException(e.toString());
-    }
-  }
+  /// Sends an email verification link to the current user.
+  Future<void> sendEmailVerification();
 
+  /// Signs in with email and password.
+  Future<UserEntity> signInWithEmailAndPassword(String email, String password);
+
+  /// Signs in with Google account.
+  /// Creates a new Firestore document if the user doesn't exist,
+  /// or updates existing user data with latest Google profile info.
+  Future<UserEntity> signInWithGoogle();
+
+  /// Signs out from both Firebase and Google.
+  Future<void> signOut();
+
+  /// Registers a new user with email, password, and display name.
   Future<UserEntity> signUpWithEmailAndPassword({
     required String email,
     required String password,
     required String name,
-  }) async {
-    try {
-      final result = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+  });
 
-      if (result.user == null) {
-        throw AuthException('فشل إنشاء الحساب');
-      }
+  /// Updates the user's email address (requires recent authentication).
+  /// Sends a verification email to the new address before applying.
+  Future<void> updateEmail(String newEmail);
 
-      final user = UserEntity(
-        id: result.user!.uid,
-        email: email,
-        name: name,
-        createdAt: DateTime.now(),
-      );
+  /// Updates the user's password (requires recent authentication).
+  Future<void> updatePassword(String newPassword);
 
-      await _firestore.collection('users').doc(user.id).set({
-        'email': user.email,
-        'name': user.name,
-        'isAdmin': false,
-        'isPremium': false,
-        'createdAt': user.createdAt.toIso8601String(),
-      });
-
-      return user;
-    } on FirebaseAuthException catch (e) {
-      throw AuthException(_handleAuthError(e));
-    } catch (e) {
-      throw ServerException(e.toString());
-    }
-  }
-
-  Future<void> signOut() async {
-    await _auth.signOut();
-  }
-
-  Future<void> resetPassword(String email) async {
-    await _auth.sendPasswordResetEmail(email: email);
-  }
-
-  Future<UserEntity?> getCurrentUser() async {
-    final user = _auth.currentUser;
-    if (user == null) return null;
-    return await _getUserData(user.uid);
-  }
-
-  String _handleAuthError(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'user-not-found':
-        return 'لم يتم العثور على حساب بهذا البريد الإلكتروني';
-      case 'wrong-password':
-        return 'كلمة المرور غير صحيحة';
-      case 'email-already-in-use':
-        return 'هذا البريد الإلكتروني مستخدم بالفعل';
-      case 'invalid-email':
-        return 'البريد الإلكتروني غير صالح';
-      case 'weak-password':
-        return 'كلمة المرور ضعيفة جداً';
-      default:
-        return 'حدث خطأ ما، يرجى المحاولة مرة أخرى';
-    }
-  }
+  /// Updates the user's display name and/or photo URL in Firebase & Firestore.
+  Future<void> updateProfile({String? name, String? photoUrl});
 }

@@ -4,36 +4,31 @@ import 'package:flutter/services.dart';
 /// مساعد الثيم - Light/Dark Theme متقدم
 class ThemeHelper {
   // ==================== Colors ====================
-  
+
   static const Color primaryGold = Color(0xFFD4AF37);
   static const Color primaryGoldLight = Color(0xFFF4E4BC);
   static const Color primaryGoldDark = Color(0xFF8B6914);
-  
+
   static const Color darkBackground = Color(0xFF0A0A0A);
   static const Color darkSurface = Color(0xFF1A1A1A);
   static const Color darkCard = Color(0xFF2A2A2A);
-  
+
   static const Color lightBackground = Color(0xFFF5F5F5);
   static const Color lightSurface = Colors.white;
   static const Color lightCard = Color(0xFFFFFFFF);
 
   // ==================== Dark Theme ====================
 
-  static ThemeData get darkTheme {
-    return ThemeData(
+  static ThemeData get darkTheme => ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       fontFamily: 'Cairo',
       scaffoldBackgroundColor: darkBackground,
       colorScheme: const ColorScheme.dark(
         primary: primaryGold,
-        onPrimary: Colors.black,
         secondary: primaryGold,
         onSecondary: Colors.white,
         surface: darkSurface,
-        onSurface: Colors.white,
-        background: darkBackground,
-        onBackground: Colors.white,
         error: Color(0xFFE94560),
         onError: Colors.white,
         outline: primaryGold,
@@ -54,7 +49,7 @@ class ThemeHelper {
           color: Colors.white,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: darkCard,
         elevation: 4,
         shape: RoundedRectangleBorder(
@@ -129,7 +124,7 @@ class ThemeHelper {
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -156,53 +151,45 @@ class ThemeHelper {
         color: primaryGold,
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) return primaryGold;
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return primaryGold;
           return Colors.grey;
         }),
-        trackColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
-            return primaryGold.withOpacity(0.5);
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return primaryGold.withValues(alpha: 0.5);
           }
           return Colors.grey[700];
         }),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) return primaryGold;
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return primaryGold;
           return Colors.transparent;
         }),
-        checkColor: MaterialStateProperty.all(Colors.black),
+        checkColor: WidgetStateProperty.all(Colors.black),
         side: const BorderSide(color: Colors.white54),
       ),
       radioTheme: RadioThemeData(
-        fillColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) return primaryGold;
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return primaryGold;
           return Colors.white54;
         }),
       ),
     );
-  }
 
   // ==================== Light Theme ====================
 
-  static ThemeData get lightTheme {
-    return ThemeData(
+  static ThemeData get lightTheme => ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: 'Cairo',
       scaffoldBackgroundColor: lightBackground,
       colorScheme: const ColorScheme.light(
         primary: primaryGoldDark,
-        onPrimary: Colors.white,
         secondary: primaryGold,
-        onSecondary: Colors.black,
-        surface: lightSurface,
         onSurface: Colors.black87,
-        background: lightBackground,
-        onBackground: Colors.black87,
         error: Color(0xFFE94560),
-        onError: Colors.white,
         outline: primaryGoldDark,
       ),
       appBarTheme: const AppBarTheme(
@@ -221,7 +208,7 @@ class ThemeHelper {
           color: Colors.black87,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: lightCard,
         elevation: 2,
         shape: RoundedRectangleBorder(
@@ -261,7 +248,7 @@ class ThemeHelper {
         labelStyle: const TextStyle(color: Colors.black54),
         hintStyle: const TextStyle(color: Colors.black38),
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: lightSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -274,34 +261,23 @@ class ThemeHelper {
         ),
       ),
     );
-  }
 
   // ==================== Helpers ====================
 
   /// التحقق من الوضع الحالي
-  static bool isDarkMode(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark;
-  }
+  static bool isDarkMode(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 
   /// لون النص حسب الوضع
-  static Color textColor(BuildContext context) {
-    return isDarkMode(context) ? Colors.white : Colors.black87;
-  }
+  static Color textColor(BuildContext context) => isDarkMode(context) ? Colors.white : Colors.black87;
 
   /// لون الخلفية حسب الوضع
-  static Color backgroundColor(BuildContext context) {
-    return isDarkMode(context) ? darkBackground : lightBackground;
-  }
+  static Color backgroundColor(BuildContext context) => isDarkMode(context) ? darkBackground : lightBackground;
 
   /// لون السطح حسب الوضع
-  static Color surfaceColor(BuildContext context) {
-    return isDarkMode(context) ? darkSurface : lightSurface;
-  }
+  static Color surfaceColor(BuildContext context) => isDarkMode(context) ? darkSurface : lightSurface;
 
   /// لون البطاقة حسب الوضع
-  static Color cardColor(BuildContext context) {
-    return isDarkMode(context) ? darkCard : lightCard;
-  }
+  static Color cardColor(BuildContext context) => isDarkMode(context) ? darkCard : lightCard;
 
   /// تدرج ذهبي
   static LinearGradient goldGradient = const LinearGradient(

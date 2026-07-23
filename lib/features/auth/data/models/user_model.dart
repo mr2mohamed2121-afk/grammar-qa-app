@@ -1,63 +1,134 @@
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:grammar_qa_app/features/auth/domain/entities/user_entity.dart';
 
-class User extends Equatable {
-  final String id;
-  final String email;
-  final String name;
-  final bool isAdmin;
-  final String? photoUrl;
-  final DateTime createdAt;
-
-  const User({
+/// ═══════════════════════════════════════════════════════════════
+/// 📦 UserModel
+/// Data layer model for user data. Handles serialization /
+/// deserialization between Firestore / FirebaseAuth and the
+/// domain entity (UserEntity).
+/// ═══════════════════════════════════════════════════════════════
+class UserModel extends Equatable {
+  const UserModel({
     required this.id,
     required this.email,
-    required this.name,
-    this.isAdmin = false,
+    this.name,
     this.photoUrl,
-    required this.createdAt,
+    this.isAdmin = false,
+    this.isPremium = false,
+    this.createdAt,
+    this.premiumPlan,
+    this.premiumExpiresAt,
+    this.availableCards,
   });
 
-  factory User.fromJson(Map<String, dynamic> json) {
-    return User(
-      id: json['id'] as String,
-      email: json['email'] as String,
-      name: json['name'] as String,
-      isAdmin: json['isAdmin'] as bool? ?? false,
-      photoUrl: json['photoUrl'] as String?,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-    );
+  /// ✅ NEW: fromDocumentSnapshot factory
+  factory UserModel.fromDocumentSnapshot(DocumentSnapshot<Object?> doc) {
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+    return UserModel.fromFirestore(data, doc.id);
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'email': email,
-      'name': name,
-      'isAdmin': isAdmin,
-      'photoUrl': photoUrl,
-      'createdAt': createdAt.toIso8601String(),
-    };
-  }
+  // ─── Factories ───
 
-  User copyWith({
-    String? id,
-    String? email,
-    String? name,
-    bool? isAdmin,
-    String? photoUrl,
-    DateTime? createdAt,
-  }) {
-    return User(
-      id: id ?? this.id,
-      email: email ?? this.email,
-      name: name ?? this.name,
-      isAdmin: isAdmin ?? this.isAdmin,
-      photoUrl: photoUrl ?? this.photoUrl,
-      createdAt: createdAt ?? this.createdAt,
-    );
-  }
+  factory UserModel.fromEntity(UserEntity entity) => UserModel(
+    id: entity.id,
+    email: entity.email,
+    name: entity.name,
+    photoUrl: entity.photoUrl,
+    isAdmin: entity.isAdmin,
+    isPremium: entity.isPremium,
+    createdAt: entity.createdAt,
+    premiumPlan: entity.premiumPlan,
+    premiumExpiresAt: entity.premiumExpiresAt,
+    availableCards: entity.availableCards,
+  );
+
+  factory UserModel.fromFirebaseUser(User user) =>
+      UserModel(id: user.uid, email: user.email ?? '', name: user.displayName, photoUrl: user.photoURL);
+
+  /// ✅ CHANGED: Now accepts Map + documentId (consistent with QuizResultModel)
+  factory UserModel.fromFirestore(Map<String, dynamic> data, String documentId) => UserModel(
+    id: documentId,
+    email: data['email']?.toString() ?? '',
+    name: data['name']?.toString() ?? data['displayName']?.toString(),
+    photoUrl: data['photoUrl']?.toString() ?? data['photoURL']?.toString(),
+    isAdmin: data['isAdmin'] == true,
+    isPremium: data['isPremium'] == true,
+    createdAt: _toDateTime(data['createdAt']),
+    premiumPlan: data['premiumPlan']?.toString(),
+    premiumExpiresAt: _toDateTime(data['premiumExpiresAt']),
+    availableCards: data['availableCards'] is int ? data['availableCards'] as int : null,
+  );
+
+  // ─── Fields ───
+
+  final String id;
+  final String email;
+  final String? name;
+  final String? photoUrl;
+  final bool isAdmin;
+  final bool isPremium;
+  final DateTime? createdAt;
+  final String? premiumPlan;
+  final DateTime? premiumExpiresAt;
+  final int? availableCards;
+
+  // ─── Equatable ───
 
   @override
-  List<Object?> get props => [id, email, name, isAdmin, photoUrl, createdAt];
+  List<Object?> get props => [
+    id,
+    email,
+    name,
+    photoUrl,
+    isAdmin,
+    isPremium,
+    createdAt,
+    premiumPlan,
+    premiumExpiresAt,
+    availableCards,
+  ];
+
+  // ─── Converters ───
+
+  UserEntity toEntity() => UserEntity(
+    id: id,
+    email: email,
+    name: name,
+    photoUrl: photoUrl,
+    isAdmin: isAdmin,
+    isPremium: isPremium,
+    createdAt: createdAt,
+    premiumPlan: premiumPlan,
+    premiumExpiresAt: premiumExpiresAt,
+    availableCards: availableCards,
+  );
+
+  Map<String, dynamic> toFirestore() => {
+    'email': email,
+    'name': name,
+    'photoUrl': photoUrl,
+    'isAdmin': isAdmin,
+    'isPremium': isPremium,
+    'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
+    'premiumPlan': premiumPlan,
+    'premiumExpiresAt': premiumExpiresAt != null ? Timestamp.fromDate(premiumExpiresAt!) : null,
+    'availableCards': availableCards,
+  };
+
+  // ─── Helpers ───
+
+  static DateTime? _toDateTime(value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is Timestamp) {
+      return value.toDate();
+    }
+    if (value is DateTime) {
+      return value;
+    }
+    return DateTime.tryParse(value.toString());
+  }
 }

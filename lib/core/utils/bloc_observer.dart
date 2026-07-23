@@ -11,7 +11,8 @@ class AppBlocObserver extends BlocObserver {
   @override
   void onChange(BlocBase bloc, Change change) {
     super.onChange(bloc, change);
-    debugPrint('🔄 ${bloc.runtimeType} changed: ${change.currentState} -> ${change.nextState}');
+    debugPrint(
+        '🔄 ${bloc.runtimeType} changed: ${change.currentState} -> ${change.nextState}',);
   }
 
   @override

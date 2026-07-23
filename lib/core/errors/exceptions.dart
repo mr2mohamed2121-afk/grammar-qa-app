@@ -1,56 +1,23 @@
+/// ═══════════════════════════════════════════════════════════════
+/// 🚨 Core Exceptions
+/// ═══════════════════════════════════════════════════════════════
+library;
 
-class ServerException implements Exception {
+/// Base application exception.
+class AppException implements Exception {
+  const AppException(this.message);
   final String message;
-  ServerException(this.message);
 
   @override
-  String toString() => 'ServerException: $message';
+  String toString() => message;
 }
 
-class CacheException implements Exception {
-  final String message;
-  CacheException(this.message);
-
-  @override
-  String toString() => 'CacheException: $message';
+/// Authentication-related exception.
+class AuthException extends AppException {
+  const AuthException(super.message);
 }
 
-class NetworkException implements Exception {
-  final String message;
-  NetworkException(this.message);
-
-  @override
-  String toString() => 'NetworkException: $message';
-}
-
-class AuthException implements Exception {
-  final String message;
-  AuthException(this.message);
-
-  @override
-  String toString() => 'AuthException: $message';
-}
-
-class PaymentException implements Exception {
-  final String message;
-  PaymentException(this.message);
-
-  @override
-  String toString() => 'PaymentException: $message';
-}
-
-class AdException implements Exception {
-  final String message;
-  AdException(this.message);
-
-  @override
-  String toString() => 'AdException: $message';
-}
-
-class AdminException implements Exception {
-  final String message;
-  AdminException(this.message);
-
-  @override
-  String toString() => 'AdminException: $message';
+/// Server / network exception.
+class ServerException extends AppException {
+  const ServerException(super.message);
 }

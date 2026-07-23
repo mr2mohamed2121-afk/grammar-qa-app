@@ -1,122 +1,103 @@
 part of 'generated.dart';
 
-class UpsertUserVariablesBuilder {
-  String username;
+@immutable
+class UpsertUserData {
+  const UpsertUserData({required this.user_upsert});
+  UpsertUserData.fromJson(Map<String, dynamic> json)
+    : user_upsert = UpsertUserUserUpsert.fromJson(json['user_upsert'] as Map<String, dynamic>);
+  final UpsertUserUserUpsert user_upsert;
+  @override
+  int get hashCode => user_upsert.hashCode;
 
-  final FirebaseDataConnect _dataConnect;
-  UpsertUserVariablesBuilder(this._dataConnect, {required  this.username,});
-  Deserializer<UpsertUserData> dataDeserializer = (dynamic json)  => UpsertUserData.fromJson(jsonDecode(json));
-  Serializer<UpsertUserVariables> varsSerializer = (UpsertUserVariables vars) => jsonEncode(vars.toJson());
-  Future<OperationResult<UpsertUserData, UpsertUserVariables>> execute() {
-    return ref().execute();
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! UpsertUserData) {
+      return false;
+    }
+
+    final otherTyped = other;
+    return user_upsert == otherTyped.user_upsert;
   }
 
-  MutationRef<UpsertUserData, UpsertUserVariables> ref() {
-    UpsertUserVariables vars= UpsertUserVariables(username: username,);
-    return _dataConnect.mutation("UpsertUser", dataDeserializer, varsSerializer, vars);
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+    json['user_upsert'] = user_upsert.toJson();
+    return json;
   }
 }
 
 @immutable
 class UpsertUserUserUpsert {
+  const UpsertUserUserUpsert({required this.id});
+  UpsertUserUserUpsert.fromJson(Map<String, dynamic> json) : id = nativeFromJson<String>(json['id']);
   final String id;
-  UpsertUserUserUpsert.fromJson(dynamic json):
-  
-  id = nativeFromJson<String>(json['id']);
+  @override
+  int get hashCode => id.hashCode;
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! UpsertUserUserUpsert) {
       return false;
     }
 
-    final UpsertUserUserUpsert otherTyped = other as UpsertUserUserUpsert;
+    final otherTyped = other;
     return id == otherTyped.id;
-    
   }
-  @override
-  int get hashCode => id.hashCode;
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['id'] = nativeToJson<String>(id);
     return json;
   }
-
-  UpsertUserUserUpsert({
-    required this.id,
-  });
-}
-
-@immutable
-class UpsertUserData {
-  final UpsertUserUserUpsert user_upsert;
-  UpsertUserData.fromJson(dynamic json):
-  
-  user_upsert = UpsertUserUserUpsert.fromJson(json['user_upsert']);
-  @override
-  bool operator ==(Object other) {
-    if(identical(this, other)) {
-      return true;
-    }
-    if(other.runtimeType != runtimeType) {
-      return false;
-    }
-
-    final UpsertUserData otherTyped = other as UpsertUserData;
-    return user_upsert == otherTyped.user_upsert;
-    
-  }
-  @override
-  int get hashCode => user_upsert.hashCode;
-  
-
-  Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
-    json['user_upsert'] = user_upsert.toJson();
-    return json;
-  }
-
-  UpsertUserData({
-    required this.user_upsert,
-  });
 }
 
 @immutable
 class UpsertUserVariables {
-  final String username;
+  const UpsertUserVariables({required this.username});
   @Deprecated('fromJson is deprecated for Variable classes as they are no longer required for deserialization.')
-  UpsertUserVariables.fromJson(Map<String, dynamic> json):
-  
-  username = nativeFromJson<String>(json['username']);
+  UpsertUserVariables.fromJson(Map<String, dynamic> json) : username = nativeFromJson<String>(json['username']);
+  final String username;
+  @override
+  int get hashCode => username.hashCode;
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! UpsertUserVariables) {
       return false;
     }
 
-    final UpsertUserVariables otherTyped = other as UpsertUserVariables;
+    final otherTyped = other;
     return username == otherTyped.username;
-    
   }
-  @override
-  int get hashCode => username.hashCode;
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['username'] = nativeToJson<String>(username);
     return json;
   }
-
-  UpsertUserVariables({
-    required this.username,
-  });
 }
 
+class UpsertUserVariablesBuilder {
+  UpsertUserVariablesBuilder(this._dataConnect, {required this.username});
+  String username;
+
+  final FirebaseDataConnect _dataConnect;
+  Deserializer<UpsertUserData> dataDeserializer = (json) =>
+      UpsertUserData.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  Serializer<UpsertUserVariables> varsSerializer = (vars) => jsonEncode(vars.toJson());
+  Future<OperationResult<UpsertUserData, UpsertUserVariables>> execute() => ref().execute();
+
+  MutationRef<UpsertUserData, UpsertUserVariables> ref() {
+    final vars = UpsertUserVariables(username: username);
+    return _dataConnect.mutation('UpsertUser', dataDeserializer, varsSerializer, vars);
+  }
+}

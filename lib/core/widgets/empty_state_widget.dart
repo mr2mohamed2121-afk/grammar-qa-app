@@ -1,25 +1,22 @@
-
 import 'package:flutter/material.dart';
 
 class EmptyStateWidget extends StatelessWidget {
+
+  const EmptyStateWidget({
+    required this.title, super.key,
+    this.subtitle,
+    this.icon = Icons.inbox_outlined,
+    this.onAction,
+    this.actionLabel,
+  });
   final String title;
   final String? subtitle;
   final IconData icon;
   final VoidCallback? onAction;
   final String? actionLabel;
 
-  const EmptyStateWidget({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.icon = Icons.inbox_outlined,
-    this.onAction,
-    this.actionLabel,
-  });
-
   @override
-  Widget build(BuildContext context) {
-    return Center(
+  Widget build(BuildContext context) => Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -63,5 +60,4 @@ class EmptyStateWidget extends StatelessWidget {
         ),
       ),
     );
-  }
 }

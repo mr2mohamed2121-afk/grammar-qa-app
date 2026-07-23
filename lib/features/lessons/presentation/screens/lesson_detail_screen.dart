@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../../levels/domain/entities/lesson_entity.dart';
-import '../../../../core/utils/app_colors.dart';
+import 'package:grammar_qa_app/features/lessons/domain/entities/lesson_entity.dart';
 
 class LessonDetailScreen extends StatefulWidget {
-  final LessonEntity lesson;
-  final Color levelColor;
-
   const LessonDetailScreen({
-    Key? key,
     required this.lesson,
     required this.levelColor,
-  }) : super(key: key);
+    super.key,
+  });
+  final LessonEntity lesson;
+  final Color levelColor;
 
   @override
   State<LessonDetailScreen> createState() => _LessonDetailScreenState();
@@ -18,19 +16,39 @@ class LessonDetailScreen extends StatefulWidget {
 
 class _LessonDetailScreenState extends State<LessonDetailScreen> {
   bool _isCompleted = false;
-  double _scrollProgress = 0.0;
+  double _scrollProgress = 0;
 
   @override
   Widget build(BuildContext context) {
+    // ⭐ نختار الشرح: detailedContent لو موجود، ولا content العادي
+    final displayContent = widget.lesson.detailedContent ?? widget.lesson.content;
+
     return Scaffold(
+      backgroundColor: const Color(0xFF0A0A1A),
       appBar: AppBar(
-        title: Text(widget.lesson.title),
+        title: Text(
+          widget.lesson.title,
+          style: const TextStyle(
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: const Color(0xFF1A1A2E),
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: const Icon(Icons.bookmark_border),
+            icon: const Icon(Icons.bookmark_border, color: Color(0xFFD4AF37)),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('تم الحفظ في المفضلة')),
+                const SnackBar(
+                  content: Text(
+                    'تم الحفظ في المفضلة',
+                    style: TextStyle(fontFamily: 'Cairo'),
+                  ),
+                  backgroundColor: Color(0xFF1E3A5F),
+                ),
               );
             },
           ),
@@ -40,7 +58,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
         children: [
           LinearProgressIndicator(
             value: _scrollProgress,
-            backgroundColor: Colors.grey[200],
+            backgroundColor: Colors.white10,
             valueColor: AlwaysStoppedAnimation<Color>(widget.levelColor),
           ),
           Expanded(
@@ -48,67 +66,110 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
               onNotification: (notification) {
                 if (notification is ScrollUpdateNotification) {
                   setState(() {
-                    _scrollProgress = notification.metrics.pixels /
-                        notification.metrics.maxScrollExtent;
+                    _scrollProgress = notification.metrics.maxScrollExtent > 0
+                        ? notification.metrics.pixels / notification.metrics.maxScrollExtent
+                        : 0.0;
                   });
                 }
                 return true;
               },
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // ✅ العنوان
                     Text(
                       widget.lesson.title,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontFamily: 'Cairo',
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
+
+                    // ✅ معلومات الدرس
                     Row(
                       children: [
-                        Icon(Icons.timer, size: 16, color: Colors.grey[600]),
-                        const SizedBox(width: 4),
-                        Text('${widget.lesson.duration} دقيقة'),
-                        const SizedBox(width: 16),
-                        Icon(Icons.star, size: 16, color: Colors.amber[600]),
-                        const SizedBox(width: 4),
-                        Text('${widget.lesson.points} نقطة'),
+                        Icon(
+                          Icons.timer,
+                          size: 16,
+                          color: Colors.white.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          r'${widget.lesson.duration} دقيقة',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        const Icon(
+                          Icons.star,
+                          size: 16,
+                          color: Color(0xFFD4AF37),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          r'${widget.lesson.points} نقطة',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
                       ],
                     ),
-                    const Divider(height: 32),
-                    // ✅ استبدلنا MarkdownBody بـ Text
+                    const Divider(height: 32, color: Colors.white10),
+
+                    // ✅ ⭐ الشرح (detailedContent أو content)
                     Text(
-                      widget.lesson.content,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            height: 1.8,
-                            fontSize: 16,
-                          ),
+                      displayContent,
+                      style: TextStyle(
+                        height: 1.8,
+                        fontSize: 16,
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontFamily: 'Cairo',
+                      ),
                     ),
                     const SizedBox(height: 32),
+
+                    // ✅ زر إكمال الدرس
                     if (!_isCompleted)
                       SizedBox(
                         width: double.infinity,
+                        height: 52,
                         child: ElevatedButton.icon(
                           onPressed: () {
                             setState(() => _isCompleted = true);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
+                              const SnackBar(
                                 content: Text(
-                                    'رائع! حصلت على ${widget.lesson.points} نقطة!'),
+                                  r'رائع! حصلت على ${widget.lesson.points} نقطة!',
+                                  style: TextStyle(fontFamily: 'Cairo'),
+                                ),
                                 backgroundColor: Colors.green,
                               ),
                             );
                           },
-                          icon: const Icon(Icons.check_circle),
-                          label: const Text('أكملت الدرس'),
+                          icon: const Icon(
+                            Icons.check_circle,
+                            color: Colors.black,
+                          ),
+                          label: const Text(
+                            'أكملت الدرس',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
+                          ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: widget.levelColor,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: const Color(0xFFD4AF37),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -118,20 +179,21 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.green[50],
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.green),
+                          color: Colors.green.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.green.withValues(alpha: 0.5)),
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.check_circle, color: Colors.green[700]),
-                            const SizedBox(width: 8),
+                            Icon(Icons.check_circle, color: Colors.green),
+                            SizedBox(width: 8),
                             Text(
-                              'تم إكمال الدرس! +${widget.lesson.points} نقطة',
+                              r'تم إكمال الدرس! +${widget.lesson.points} نقطة',
                               style: TextStyle(
-                                color: Colors.green[700],
+                                color: Colors.green,
                                 fontWeight: FontWeight.bold,
+                                fontFamily: 'Cairo',
                               ),
                             ),
                           ],

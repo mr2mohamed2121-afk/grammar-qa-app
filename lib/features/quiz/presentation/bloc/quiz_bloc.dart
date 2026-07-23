@@ -1,168 +1,52 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../../questions/models/question_model.dart';
-import '../../../../services/firestore_service.dart';
-import '../../models/quiz_result_model.dart';
-import '../../../../injection.dart';
-import '../../../leaderboard/services/leaderboard_service.dart';
-
-// ==================== EVENTS ====================
-abstract class QuizEvent extends Equatable {
-  const QuizEvent();
-  @override
-  List<Object?> get props => [];
-}
-
-class LoadQuestions extends QuizEvent {
-  final String? category;
-  final String? difficulty;
-  final int? limit;
-
-  const LoadQuestions({this.category, this.difficulty, this.limit});
-
-  @override
-  List<Object?> get props => [category, difficulty, limit];
-}
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+import 'package:grammar_qa_app/core/services/firestore_service.dart';
+import 'package:grammar_qa_app/features/leaderboard/services/leaderboard_service.dart';
+import 'package:grammar_qa_app/features/questions/data/models/question_models.dart';
+import 'package:grammar_qa_app/features/quiz/models/quiz_result_model.dart';
 
 class AnswerQuestion extends QuizEvent {
+  const AnswerQuestion({required this.questionIndex, required this.selectedAnswer});
   final int questionIndex;
   final int selectedAnswer;
-
-  const AnswerQuestion({required this.questionIndex, required this.selectedAnswer});
 
   @override
   List<Object?> get props => [questionIndex, selectedAnswer];
 }
 
 class GoToQuestion extends QuizEvent {
-  final int questionIndex;
   const GoToQuestion(this.questionIndex);
+  final int questionIndex;
 
   @override
   List<Object?> get props => [questionIndex];
 }
 
-class SubmitQuiz extends QuizEvent {
-  const SubmitQuiz();
-}
-
-class ResetQuiz extends QuizEvent {
-  const ResetQuiz();
-}
-
-// ==================== STATES ====================
-abstract class QuizState extends Equatable {
-  const QuizState();
-  @override
-  List<Object?> get props => [];
-}
-
-class QuizInitial extends QuizState {}
-
-class QuizLoading extends QuizState {}
-
-class QuizLoaded extends QuizState {
-  final List<QuestionModel> questions;
-  final Map<int, int> answers;
-  final int currentQuestionIndex;
-
-  const QuizLoaded({
-    required this.questions,
-    required this.answers,
-    this.currentQuestionIndex = 0,
-  });
-
-  int get score {
-    int total = 0;
-    answers.forEach((index, answer) {
-      if (index < questions.length && questions[index].correctAnswer == answer) {
-        total++;
-      }
-    });
-    return total;
-  }
-
-  bool get isLastQuestion => currentQuestionIndex >= questions.length - 1;
-  bool get isFirstQuestion => currentQuestionIndex == 0;
-  bool get hasAnsweredCurrent => answers.containsKey(currentQuestionIndex);
-
-  QuizLoaded copyWith({
-    List<QuestionModel>? questions,
-    Map<int, int>? answers,
-    int? currentQuestionIndex,
-  }) {
-    return QuizLoaded(
-      questions: questions ?? this.questions,
-      answers: answers ?? this.answers,
-      currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
-    );
-  }
+class LoadQuestions extends QuizEvent {
+  const LoadQuestions({this.category, this.difficulty, this.limit});
+  final String? category;
+  final String? difficulty;
+  final int? limit;
 
   @override
-  List<Object?> get props => [questions, answers, currentQuestionIndex];
-}
-
-class QuizCompleted extends QuizState {
-  final int score;
-  final int totalQuestions;
-  final double percentage;
-  final String message;
-
-  const QuizCompleted({
-    required this.score,
-    required this.totalQuestions,
-    required this.percentage,
-    required this.message,
-  });
-
-  @override
-  List<Object?> get props => [score, totalQuestions, percentage, message];
-}
-
-class QuizError extends QuizState {
-  final String message;
-  const QuizError(this.message);
-
-  @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [category, difficulty, limit];
 }
 
 // ==================== BLoC ====================
 class QuizBloc extends Bloc<QuizEvent, QuizState> {
-  final FirestoreService _firestoreService;
-
-  QuizBloc({required FirestoreService firestoreService})
-      : _firestoreService = firestoreService,
-        super(QuizInitial()) {
+  QuizBloc({required FirestoreService firestoreService}) : _firestoreService = firestoreService, super(QuizInitial()) {
     on<LoadQuestions>(_onLoadQuestions);
     on<AnswerQuestion>(_onAnswerQuestion);
     on<GoToQuestion>(_onGoToQuestion);
     on<SubmitQuiz>(_onSubmitQuiz);
     on<ResetQuiz>(_onResetQuiz);
   }
+  final FirestoreService _firestoreService;
 
-  Future<void> _onLoadQuestions(
-    LoadQuestions event,
-    Emitter<QuizState> emit,
-  ) async {
-    emit(QuizLoading());
-    try {
-      final questions = await _firestoreService.getQuestions(
-       // category: event.category,
-       // difficulty: event.difficulty,
-        limit: event.limit ?? 5,
-      );
-      emit(QuizLoaded(questions: questions, answers: const {}));
-    } catch (e) {
-      emit(QuizError('فشل تحميل الأسئلة: $e'));
-    }
-  }
-
-  void _onAnswerQuestion(
-    AnswerQuestion event,
-    Emitter<QuizState> emit,
-  ) {
+  void _onAnswerQuestion(AnswerQuestion event, Emitter<QuizState> emit) {
     if (state is QuizLoaded) {
       final currentState = state as QuizLoaded;
       final newAnswers = Map<int, int>.from(currentState.answers);
@@ -171,33 +55,35 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       if (currentState.isLastQuestion) {
         emit(currentState.copyWith(answers: newAnswers));
       } else {
-        emit(currentState.copyWith(
-          answers: newAnswers,
-          currentQuestionIndex: currentState.currentQuestionIndex + 1,
-        ));
+        emit(currentState.copyWith(answers: newAnswers, currentQuestionIndex: currentState.currentQuestionIndex + 1));
       }
     }
   }
 
-  void _onGoToQuestion(
-    GoToQuestion event,
-    Emitter<QuizState> emit,
-  ) {
+  void _onGoToQuestion(GoToQuestion event, Emitter<QuizState> emit) {
     if (state is QuizLoaded) {
       final currentState = state as QuizLoaded;
-      if (event.questionIndex >= 0 && 
-          event.questionIndex < currentState.questions.length) {
-        emit(currentState.copyWith(
-          currentQuestionIndex: event.questionIndex,
-        ));
+      if (event.questionIndex >= 0 && event.questionIndex < currentState.questions.length) {
+        emit(currentState.copyWith(currentQuestionIndex: event.questionIndex));
       }
     }
   }
 
-  Future<void> _onSubmitQuiz(
-    SubmitQuiz event,
-    Emitter<QuizState> emit,
-  ) async {
+  Future<void> _onLoadQuestions(LoadQuestions event, Emitter<QuizState> emit) async {
+    emit(QuizLoading());
+    try {
+      final questions = await _firestoreService.getQuestions(limit: event.limit ?? 5);
+      emit(QuizLoaded(questions: questions, answers: const {}));
+    } on Exception catch (e) {
+      emit(QuizError('فشل تحميل الأسئلة: $e'));
+    }
+  }
+
+  void _onResetQuiz(ResetQuiz event, Emitter<QuizState> emit) {
+    emit(QuizInitial());
+  }
+
+  Future<void> _onSubmitQuiz(SubmitQuiz event, Emitter<QuizState> emit) async {
     if (state is QuizLoaded) {
       final currentState = state as QuizLoaded;
       final score = currentState.score;
@@ -218,49 +104,129 @@ class QuizBloc extends Bloc<QuizEvent, QuizState> {
       try {
         final user = FirebaseAuth.instance.currentUser;
         if (user != null) {
+          // بناء قائمة الإجابات
+          final answersList = currentState.answers.entries.map((entry) {
+            final question = currentState.questions[entry.key];
+            return QuestionAnswerModel(
+              questionId: question.id,
+              selectedAnswer: entry.value,
+              // ✅ FIXED: Use correctAnswerIndex (int) instead of correctAnswer (String)
+              isCorrect: question.correctAnswerIndex == entry.value,
+              timeSpent: 0, // يمكن إضافة timer لاحقاً
+            );
+          }).toList();
+
           final result = QuizResultModel(
+            id: '${user.uid}_${DateTime.now().millisecondsSinceEpoch}',
             userId: user.uid,
-            userEmail: user.email ?? '',
-            score: score,
+            category: currentState.questions.isNotEmpty ? currentState.questions.first.category : 'عام',
             totalQuestions: total,
-            category: currentState.questions.isNotEmpty 
-                ? currentState.questions.first.category 
-                : 'عام',
+            correctAnswers: score,
+            score: score,
             completedAt: DateTime.now(),
+            answers: answersList,
           );
 
           await _firestoreService.saveQuizResult(result);
-          await _firestoreService.updateLeaderboard(
-            user.uid,
-            user.displayName ?? user.email ?? 'User',
-            score,
-          );
+          await _firestoreService.updateLeaderboard(user.uid, user.displayName ?? user.email ?? 'User', score);
           await _firestoreService.updateUserScore(user.uid, score);
 
           try {
-            final leaderboardService = getIt<LeaderboardService>();
+            final leaderboardService = GetIt.instance<LeaderboardService>();
             await leaderboardService.updateUserScore(score, total);
-          } catch (e) {
-            print('Leaderboard update error: $e');
+          } on Exception catch (e, stack) {
+            debugPrint('Leaderboard update error: $e');
+            debugPrint(stack.toString());
           }
         }
-      } catch (e) {
-        print('Error saving quiz result: $e');
+      } on Exception catch (e, stack) {
+        debugPrint('Error saving quiz result: $e');
+        debugPrint(stack.toString());
       }
 
-      emit(QuizCompleted(
-        score: score,
-        totalQuestions: total,
-        percentage: percentage.toDouble(),
-        message: message,
-      ));
+      emit(QuizCompleted(score: score, totalQuestions: total, percentage: percentage.toDouble(), message: message));
     }
   }
+}
 
-  void _onResetQuiz(
-    ResetQuiz event,
-    Emitter<QuizState> emit,
-  ) {
-    emit(QuizInitial());
+class QuizCompleted extends QuizState {
+  const QuizCompleted({
+    required this.score,
+    required this.totalQuestions,
+    required this.percentage,
+    required this.message,
+  });
+  final int score;
+  final int totalQuestions;
+  final double percentage;
+  final String message;
+
+  @override
+  List<Object?> get props => [score, totalQuestions, percentage, message];
+}
+
+class QuizError extends QuizState {
+  const QuizError(this.message);
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
+}
+
+// ==================== EVENTS ====================
+abstract class QuizEvent extends Equatable {
+  const QuizEvent();
+  @override
+  List<Object?> get props => [];
+}
+
+class QuizInitial extends QuizState {}
+
+class QuizLoaded extends QuizState {
+  const QuizLoaded({required this.questions, required this.answers, this.currentQuestionIndex = 0});
+  final List<QuestionModel> questions;
+  final Map<int, int> answers;
+  final int currentQuestionIndex;
+
+  bool get hasAnsweredCurrent => answers.containsKey(currentQuestionIndex);
+  bool get isFirstQuestion => currentQuestionIndex == 0;
+  bool get isLastQuestion => currentQuestionIndex >= questions.length - 1;
+
+  @override
+  List<Object?> get props => [questions, answers, currentQuestionIndex];
+
+  int get score {
+    var total = 0;
+    answers.forEach((index, answer) {
+      // ✅ FIXED: Use correctAnswerIndex (int) instead of correctAnswer (String)
+      if (index < questions.length && questions[index].correctAnswerIndex == answer) {
+        total++;
+      }
+    });
+    return total;
   }
+
+  QuizLoaded copyWith({List<QuestionModel>? questions, Map<int, int>? answers, int? currentQuestionIndex}) =>
+      QuizLoaded(
+        questions: questions ?? this.questions,
+        answers: answers ?? this.answers,
+        currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
+      );
+}
+
+class QuizLoading extends QuizState {}
+
+// ==================== STATES ====================
+abstract class QuizState extends Equatable {
+  const QuizState();
+  @override
+  List<Object?> get props => [];
+}
+
+class ResetQuiz extends QuizEvent {
+  const ResetQuiz();
+}
+
+class SubmitQuiz extends QuizEvent {
+  const SubmitQuiz();
 }

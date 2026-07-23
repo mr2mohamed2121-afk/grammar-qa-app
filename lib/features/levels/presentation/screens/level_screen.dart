@@ -1,53 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../bloc/levels_bloc.dart';
-import '../../domain/entities/level_entity.dart';
-import '../../../lessons/presentation/screens/lessons_screen.dart';
-import '../../../../core/utils/app_colors.dart';
+import 'package:grammar_qa_app/core/utils/app_colors.dart';
+import 'package:grammar_qa_app/features/lessons/presentation/screens/lessons_screen.dart';
+import 'package:grammar_qa_app/features/levels/domain/entities/level_entity.dart';
+import 'package:grammar_qa_app/features/levels/presentation/bloc/levels_bloc.dart';
 
 class LevelScreen extends StatelessWidget {
-  const LevelScreen({Key? key}) : super(key: key);
+  const LevelScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: BlocBuilder<LevelsBloc, LevelsState>( // ✅ مع النوع
-        builder: (context, state) {
-          if (state is LevelsLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state is LevelsError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
-                  const SizedBox(height: 16),
-                  Text(
-                    state.message,
-                    style: TextStyle(color: Colors.red[400]),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () {
-                      // ✅ استخدم context.read()
-                      context.read<LevelsBloc>().add(const LoadLevels(userPoints: 0));
-                    },
-                    child: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            );
-          }
-          if (state is LevelsLoaded) {
-            return _buildLevelsList(context, state.levels);
-          }
-          return const Center(child: Text('ابدأ رحلتك في تعلم النحو!'));
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+    body: BlocBuilder<LevelsBloc, LevelsState>(
+      // ✅ مع النوع
+      builder: (context, state) {
+        if (state is LevelsLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state is LevelsError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                const SizedBox(height: 16),
+                Text(
+                  state.message,
+                  style: TextStyle(color: Colors.red[400]),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: () {
+                    // ✅ استخدم context.read()
+                    context.read<LevelsBloc>().add(const LoadLevels(userPoints: 0));
+                  },
+                  child: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          );
+        }
+        if (state is LevelsLoaded) {
+          return _buildLevelsList(context, state.levels);
+        }
+        return const Center(child: Text('ابدأ رحلتك في تعلم النحو!'));
+      },
+    ),
+  );
 
   Widget _buildLevelsList(BuildContext context, List<LevelEntity> levels) {
     // ✅ إضافة: لو القائمة فاضية، اعرض رسالة
@@ -58,15 +57,9 @@ class LevelScreen extends StatelessWidget {
           children: [
             Icon(Icons.menu_book, size: 64, color: Colors.grey),
             SizedBox(height: 16),
-            Text(
-              'لا توجد مستويات متاحة حالياً',
-              style: TextStyle(fontSize: 18, color: Colors.grey),
-            ),
+            Text('لا توجد مستويات متاحة حالياً', style: TextStyle(fontSize: 18, color: Colors.grey)),
             SizedBox(height: 8),
-            Text(
-              'سيتم إضافة المحتوى قريباً',
-              style: TextStyle(fontSize: 14, color: Colors.grey),
-            ),
+            Text('سيتم إضافة المحتوى قريباً', style: TextStyle(fontSize: 14, color: Colors.grey)),
           ],
         ),
       );
@@ -76,36 +69,26 @@ class LevelScreen extends StatelessWidget {
       slivers: [
         SliverToBoxAdapter(
           child: Container(
-            padding: const EdgeInsets.all(24.0),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.all(24),
+            decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [AppColors.primary, AppColors.primaryDark],
               ),
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(32),
-                bottomRight: Radius.circular(32),
-              ),
+              borderRadius: BorderRadius.only(bottomLeft: Radius.circular(32), bottomRight: Radius.circular(32)),
             ),
             child: SafeArea(
               child: Column(
                 children: [
                   const Text(
                     'المستويات التعليمية',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     '${levels.where((l) => l.isUnlocked).length} / ${levels.length} مستويات متاحة',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white.withOpacity(0.8),
-                    ),
+                    style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.8)),
                   ),
                 ],
               ),
@@ -113,7 +96,7 @@ class LevelScreen extends StatelessWidget {
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(16),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) => _buildLevelCard(context, levels[index]),
@@ -130,11 +113,13 @@ class LevelScreen extends StatelessWidget {
 
     return GestureDetector(
       onTap: level.isUnlocked
-          ? () {
-              Navigator.push(
+          ? () async {
+              // ✅ CHANGED: Added async
+              await Navigator.push<void>(
+                // ✅ CHANGED: Added <void> and await
                 context,
-                MaterialPageRoute(
-                  // ✅ FIXED: شلت parameter "level" لأن LessonsScreen مبيستقبلش
+                MaterialPageRoute<void>(
+                  // ✅ CHANGED: Added <void>
                   builder: (context) => const LessonsScreen(),
                 ),
               );
@@ -145,16 +130,11 @@ class LevelScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: level.isUnlocked ? Colors.white : Colors.grey[100],
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: level.isUnlocked
-                ? levelColor.withOpacity(0.3)
-                : Colors.grey[300]!,
-            width: 2,
-          ),
+          border: Border.all(color: level.isUnlocked ? levelColor.withValues(alpha: 0.3) : Colors.grey[300]!, width: 2),
           boxShadow: level.isUnlocked
               ? [
                   BoxShadow(
-                    color: levelColor.withOpacity(0.1),
+                    color: levelColor.withValues(alpha: 0.1),
                     blurRadius: 20,
                     spreadRadius: 5,
                     offset: const Offset(0, 8),
@@ -173,32 +153,23 @@ class LevelScreen extends StatelessWidget {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: level.isUnlocked
-                        ? levelColor.withOpacity(0.1)
-                        : Colors.grey[300],
+                    color: level.isUnlocked ? levelColor.withValues(alpha: 0.1) : Colors.grey[300],
                     shape: BoxShape.circle,
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(20.0),
+                padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [
                     Container(
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: level.isUnlocked
-                            ? levelColor.withOpacity(0.1)
-                            : Colors.grey[200],
+                        color: level.isUnlocked ? levelColor.withValues(alpha: 0.1) : Colors.grey[200],
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Center(
-                        child: Text(
-                          level.icon,
-                          style: const TextStyle(fontSize: 32),
-                        ),
-                      ),
+                      child: Center(child: Text(level.icon, style: const TextStyle(fontSize: 32))),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -213,26 +184,21 @@ class LevelScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: level.isUnlocked
-                                        ? Colors.grey[800]
-                                        : Colors.grey[500],
+                                    color: level.isUnlocked ? Colors.grey[800] : Colors.grey[500],
                                   ),
                                 ),
                               ),
                               if (!level.isUnlocked)
                                 const Icon(Icons.lock, color: Colors.grey, size: 20)
                               else
-                                Icon(Icons.arrow_forward_ios,
-                                    color: levelColor, size: 16),
+                                Icon(Icons.arrow_forward_ios, color: levelColor, size: 16),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Text(
                             level.description,
                             style: TextStyle(
-                              color: level.isUnlocked
-                                  ? Colors.grey[600]
-                                  : Colors.grey[400],
+                              color: level.isUnlocked ? Colors.grey[600] : Colors.grey[400],
                               fontSize: 13,
                             ),
                             maxLines: 2,
@@ -244,23 +210,15 @@ class LevelScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       '${(level.progress * 100).toInt()}% مكتمل',
-                                      style: TextStyle(
-                                        color: levelColor,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                      style: TextStyle(color: levelColor, fontSize: 12, fontWeight: FontWeight.bold),
                                     ),
                                     Text(
                                       '${level.lessons.length} دروس',
-                                      style: TextStyle(
-                                        color: Colors.grey[500],
-                                        fontSize: 12,
-                                      ),
+                                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
                                     ),
                                   ],
                                 ),
@@ -270,8 +228,7 @@ class LevelScreen extends StatelessWidget {
                                   child: LinearProgressIndicator(
                                     value: level.progress,
                                     backgroundColor: Colors.grey[200],
-                                    valueColor:
-                                        AlwaysStoppedAnimation<Color>(levelColor),
+                                    valueColor: AlwaysStoppedAnimation<Color>(levelColor),
                                     minHeight: 6,
                                   ),
                                 ),
@@ -280,15 +237,11 @@ class LevelScreen extends StatelessWidget {
                           else
                             Row(
                               children: [
-                                Icon(Icons.lock_outline,
-                                    color: Colors.grey[400], size: 14),
+                                Icon(Icons.lock_outline, color: Colors.grey[400], size: 14),
                                 const SizedBox(width: 4),
                                 Text(
                                   'يتطلب ${level.requiredPoints} نقطة',
-                                  style: TextStyle(
-                                    color: Colors.grey[400],
-                                    fontSize: 12,
-                                  ),
+                                  style: TextStyle(color: Colors.grey[400], fontSize: 12),
                                 ),
                               ],
                             ),
@@ -308,7 +261,8 @@ class LevelScreen extends StatelessWidget {
   Color _parseColor(String colorHex) {
     try {
       return Color(int.parse(colorHex.replaceFirst('#', '0xFF')));
-    } catch (e) {
+    } on Exception catch (_) {
+      // ✅ CHANGED: Added `on Exception`
       return AppColors.primary;
     }
   }

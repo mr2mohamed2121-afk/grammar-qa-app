@@ -1,12 +1,7 @@
 import 'package:equatable/equatable.dart';
-import 'question_entity.dart';
+import 'package:grammar_qa_app/features/questions/domain/entities/question_entity.dart';
 
 class QuizEntity extends Equatable {
-  final String id;
-  final String title;
-  final List<QuestionEntity> questions;
-  final int? userScore;
-  final bool? isPassed;
 
   const QuizEntity({
     required this.id,
@@ -15,6 +10,11 @@ class QuizEntity extends Equatable {
     this.userScore,
     this.isPassed,
   });
+  final String id;
+  final String title;
+  final List<QuestionEntity> questions;
+  final int? userScore;
+  final bool? isPassed;
 
   QuizEntity copyWith({
     String? id,
@@ -22,15 +22,13 @@ class QuizEntity extends Equatable {
     List<QuestionEntity>? questions,
     int? userScore,
     bool? isPassed,
-  }) {
-    return QuizEntity(
+  }) => QuizEntity(
       id: id ?? this.id,
       title: title ?? this.title,
       questions: questions ?? this.questions,
       userScore: userScore ?? this.userScore,
       isPassed: isPassed ?? this.isPassed,
     );
-  }
 
   @override
   List<Object?> get props => [id, title, questions, userScore, isPassed];

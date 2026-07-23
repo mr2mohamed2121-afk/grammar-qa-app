@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
 class AccountSettingsDialog extends StatefulWidget {
   const AccountSettingsDialog({super.key});
@@ -19,7 +19,8 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
   void initState() {
     super.initState();
     final user = FirebaseAuth.instance.currentUser;
-    _nameController.text = user?.displayName ?? user?.email?.split('@')[0] ?? '';
+    _nameController.text =
+        user?.displayName ?? user?.email?.split('@')[0] ?? '';
   }
 
   @override
@@ -43,7 +44,7 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
       if (user != null) {
         await user.updateDisplayName(_nameController.text.trim());
         await user.reload();
-        
+
         if (mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -65,14 +66,15 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
   }
 
   Future<void> _updatePassword() async {
-    if (_currentPasswordController.text.isEmpty || 
+    if (_currentPasswordController.text.isEmpty ||
         _newPasswordController.text.isEmpty) {
       setState(() => _errorMessage = 'الرجاء ملء جميع الحقول');
       return;
     }
 
     if (_newPasswordController.text.length < 6) {
-      setState(() => _errorMessage = 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+      setState(() =>
+          _errorMessage = 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل',);
       return;
     }
 
@@ -90,10 +92,10 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
           password: _currentPasswordController.text,
         );
         await user.reauthenticateWithCredential(credential);
-        
+
         // Update password
         await user.updatePassword(_newPasswordController.text);
-        
+
         if (mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -108,15 +110,15 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
         }
       }
     } catch (e) {
-      setState(() => _errorMessage = 'خطأ: كلمة المرور الحالية غير صحيحة أو حدث خطأ');
+      setState(() =>
+          _errorMessage = 'خطأ: كلمة المرور الحالية غير صحيحة أو حدث خطأ',);
     } finally {
       setState(() => _isLoading = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
+  Widget build(BuildContext context) => AlertDialog(
       backgroundColor: const Color(0xFF16213E),
       title: const Text(
         'إعدادات الحساب',
@@ -134,7 +136,7 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.2),
+                  color: Colors.red.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -253,5 +255,4 @@ class _AccountSettingsDialogState extends State<AccountSettingsDialog> {
         ),
       ],
     );
-  }
 }

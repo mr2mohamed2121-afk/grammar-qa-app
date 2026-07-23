@@ -1,11 +1,8 @@
-class QuizResult {
-  final String id;
-  final String userId;
-  final String questionId;
-  final bool isCorrect;
-  final DateTime timestamp;
+import 'package:equatable/equatable.dart';
 
-  QuizResult({
+/// نموذج نتيجة إجابة على سؤال واحد
+class QuizResult extends Equatable {
+  const QuizResult({
     required this.id,
     required this.userId,
     required this.questionId,
@@ -13,23 +10,28 @@ class QuizResult {
     required this.timestamp,
   });
 
-  factory QuizResult.fromJson(Map<String, dynamic> json) {
-    return QuizResult(
-      id: json['id'] ?? '',
-      userId: json['userId'] ?? '',
-      questionId: json['questionId'] ?? '',
-      isCorrect: json['isCorrect'] ?? false,
-      timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
-    );
-  }
+  factory QuizResult.fromJson(Map<String, dynamic> json) => QuizResult(
+    id: json['id'] as String? ?? '',
+    userId: json['userId'] as String? ?? '',
+    questionId: json['questionId'] as String? ?? '',
+    isCorrect: json['isCorrect'] as bool? ?? false,
+    timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ?? DateTime.now(),
+  );
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'userId': userId,
-      'questionId': questionId,
-      'isCorrect': isCorrect,
-      'timestamp': timestamp.toIso8601String(),
-    };
-  }
+  final String id;
+  final String userId;
+  final String questionId;
+  final bool isCorrect;
+  final DateTime timestamp;
+
+  @override
+  List<Object?> get props => [id, userId, questionId, isCorrect, timestamp];
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'userId': userId,
+    'questionId': questionId,
+    'isCorrect': isCorrect,
+    'timestamp': timestamp.toIso8601String(),
+  };
 }

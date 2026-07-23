@@ -1,4 +1,3 @@
-
 class ApiConstants {
   // Paymob API
   static const String paymobBaseUrl = 'https://accept.paymob.com/api';
@@ -36,8 +35,12 @@ class ApiConstants {
   };
 
   // AdMob Test IDs
-  static const String testBannerAdUnitId = 'ca-app-pub-3940256099942544/6300978111';
-  static const String testInterstitialAdUnitId = 'ca-app-pub-3940256099942544/1033173712';
-  static const String testRewardedAdUnitId = 'ca-app-pub-3940256099942544/5224354917';
-  static const String testNativeAdUnitId = 'ca-app-pub-3940256099942544/2247696110';
+  static const String testBannerAdUnitId =
+      'ca-app-pub-3940256099942544/6300978111';
+  static const String testInterstitialAdUnitId =
+      'ca-app-pub-3940256099942544/1033173712';
+  static const String testRewardedAdUnitId =
+      'ca-app-pub-3940256099942544/5224354917';
+  static const String testNativeAdUnitId =
+      'ca-app-pub-3940256099942544/2247696110';
 }

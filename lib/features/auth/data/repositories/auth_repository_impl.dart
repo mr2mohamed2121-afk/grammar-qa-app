@@ -1,92 +1,87 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../domain/entities/user_entity.dart';
-import '../../domain/repositories/auth_repository.dart';
-import '../datasources/auth_remote_source.dart';
+import 'package:grammar_qa_app/features/auth/data/datasources/auth_local_source.dart';
+import 'package:grammar_qa_app/features/auth/data/datasources/auth_remote_source.dart';
+import 'package:grammar_qa_app/features/auth/domain/entities/user_entity.dart';
+import 'package:grammar_qa_app/features/auth/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  final FirebaseAuth _firebaseAuth;
-  final FirebaseFirestore _firestore;
-
   AuthRepositoryImpl({
-    required FirebaseAuth firebaseAuth,
-    required FirebaseFirestore firestore,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore;
+    required AuthRemoteSource remoteSource,
+    required AuthLocalSource localSource,
+  })  : _remoteSource = remoteSource,
+        _localSource = localSource;
+
+  final AuthRemoteSource _remoteSource;
+  final AuthLocalSource _localSource;
+
+  @override
+  Stream<UserEntity?> get authStateChanges => _remoteSource.authStateChanges;
+
+  @override
+  bool get isEmailVerified => _remoteSource.isEmailVerified;
+
+  @override
+  bool get isSignedIn => _remoteSource.isSignedIn;
+
+  @override
+  Future<void> deleteAccount() async {
+    await _remoteSource.deleteAccount();
+    await _localSource.clearUser();
+  }
 
   @override
   Future<UserEntity?> getCurrentUser() async {
-    final user = _firebaseAuth.currentUser;
-    if (user == null) return null;
-
-    final doc = await _firestore.collection('users').doc(user.uid).get();
-    final data = doc.data();
-
-    return UserEntity(
-      id: user.uid,
-      email: user.email ?? '',
-      name: data?['name'] ?? user.displayName ?? '',
-      isAdmin: data?['isAdmin'] ?? false,
-      isPremium: data?['isPremium'] ?? false,
-      photoUrl: user.photoURL,
-      createdAt: data?['createdAt'] != null
-          ? DateTime.parse(data!['createdAt'])
-          : DateTime.now(),
-      premiumPlan: data?['premiumPlan'],
-      premiumExpiresAt: data?['premiumExpiresAt'] != null
-          ? DateTime.parse(data!['premiumExpiresAt'])
-          : null,
-      availableCards: data?['availableCards'],
-    );
+    final user = await _remoteSource.getCurrentUser();
+    if (user != null) await _localSource.cacheUser(user);
+    return user ?? await _localSource.getCachedUser();
   }
+
+  @override
+  Future<void> reauthenticate(String password) => _remoteSource.reauthenticate(password);
+
+  @override
+  Future<void> resetPassword(String email) => _remoteSource.resetPassword(email);
+
+  @override
+  Future<void> sendEmailVerification() => _remoteSource.sendEmailVerification();
 
   @override
   Future<UserEntity> signIn(String email, String password) async {
-    final result = await _firebaseAuth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-    return await getCurrentUser() ?? UserEntity(
-      id: result.user!.uid,
-      email: result.user!.email ?? '',
-      name: result.user!.displayName ?? '',
-      createdAt: DateTime.now(),
-    );
+    final user = await _remoteSource.signInWithEmailAndPassword(email, password);
+    await _localSource.cacheUser(user);
+    return user;
   }
 
   @override
-  Future<UserEntity> signUp(String email, String password, String name) async {
-    final result = await _firebaseAuth.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-    final user = result.user!;
-    await user.updateDisplayName(name);
-
-    await _firestore.collection('users').doc(user.uid).set({
-      'id': user.uid,
-      'email': email,
-      'name': name,
-      'isAdmin': false,
-      'isPremium': false,
-      'createdAt': DateTime.now().toIso8601String(),
-    });
-
-    return UserEntity(
-      id: user.uid,
-      email: user.email ?? '',
-      name: name,
-      createdAt: DateTime.now(),
-    );
+  Future<UserEntity> signInWithGoogle() async {
+    final user = await _remoteSource.signInWithGoogle();
+    await _localSource.cacheUser(user);
+    return user;
   }
 
   @override
   Future<void> signOut() async {
-    await _firebaseAuth.signOut();
+    await _remoteSource.signOut();
+    await _localSource.clearUser();
   }
 
   @override
-  Future<void> resetPassword(String email) async {
-    await _firebaseAuth.sendPasswordResetEmail(email: email);
+  Future<UserEntity> signUp(String email, String password, String name) async {
+    final user = await _remoteSource.signUpWithEmailAndPassword(
+      email: email,
+      password: password,
+      name: name,
+    );
+    await _localSource.cacheUser(user);
+    return user;
   }
+
+  @override
+  Future<void> updateEmail(String newEmail) => _remoteSource.updateEmail(newEmail);
+
+  @override
+  Future<void> updatePassword(String newPassword) => _remoteSource.updatePassword(newPassword);
+
+  @override
+  Future<void> updateProfile({String? name, String? photoUrl}) =>
+      _remoteSource.updateProfile(name: name, photoUrl: photoUrl);
 }

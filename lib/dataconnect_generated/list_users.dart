@@ -1,93 +1,74 @@
 part of 'generated.dart';
 
-class ListUsersVariablesBuilder {
-  
-  final FirebaseDataConnect _dataConnect;
-  ListUsersVariablesBuilder(this._dataConnect, );
-  Deserializer<ListUsersData> dataDeserializer = (dynamic json)  => ListUsersData.fromJson(jsonDecode(json));
-  
-  Future<QueryResult<ListUsersData, void>> execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) {
-    return ref().execute(fetchPolicy: fetchPolicy);
+@immutable
+class ListUsersData {
+  const ListUsersData({required this.users});
+  ListUsersData.fromJson(Map<String, dynamic> json)
+    : users = (json['users'] as List<dynamic>).map((e) => ListUsersUsers.fromJson(e as Map<String, dynamic>)).toList();
+  final List<ListUsersUsers> users;
+  @override
+  int get hashCode => users.hashCode;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! ListUsersData) {
+      return false;
+    }
+
+    final otherTyped = other;
+    return users == otherTyped.users;
   }
 
-  QueryRef<ListUsersData, void> ref() {
-    
-    return _dataConnect.query("ListUsers", dataDeserializer, emptySerializer, null);
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+    json['users'] = users.map((e) => e.toJson()).toList();
+    return json;
   }
 }
 
 @immutable
 class ListUsersUsers {
+  const ListUsersUsers({required this.id, required this.username});
+  ListUsersUsers.fromJson(Map<String, dynamic> json)
+    : id = nativeFromJson<String>(json['id']),
+      username = nativeFromJson<String>(json['username']);
   final String id;
   final String username;
-  ListUsersUsers.fromJson(dynamic json):
-  
-  id = nativeFromJson<String>(json['id']),
-  username = nativeFromJson<String>(json['username']);
+  @override
+  int get hashCode => Object.hashAll([id.hashCode, username.hashCode]);
+
   @override
   bool operator ==(Object other) {
-    if(identical(this, other)) {
+    if (identical(this, other)) {
       return true;
     }
-    if(other.runtimeType != runtimeType) {
+    if (other is! ListUsersUsers) {
       return false;
     }
 
-    final ListUsersUsers otherTyped = other as ListUsersUsers;
-    return id == otherTyped.id && 
-    username == otherTyped.username;
-    
+    final otherTyped = other;
+    return id == otherTyped.id && username == otherTyped.username;
   }
-  @override
-  int get hashCode => Object.hashAll([id.hashCode, username.hashCode]);
-  
 
   Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
+    final json = <String, dynamic>{};
     json['id'] = nativeToJson<String>(id);
     json['username'] = nativeToJson<String>(username);
     return json;
   }
-
-  ListUsersUsers({
-    required this.id,
-    required this.username,
-  });
 }
 
-@immutable
-class ListUsersData {
-  final List<ListUsersUsers> users;
-  ListUsersData.fromJson(dynamic json):
-  
-  users = (json['users'] as List<dynamic>)
-        .map((e) => ListUsersUsers.fromJson(e))
-        .toList();
-  @override
-  bool operator ==(Object other) {
-    if(identical(this, other)) {
-      return true;
-    }
-    if(other.runtimeType != runtimeType) {
-      return false;
-    }
+class ListUsersVariablesBuilder {
+  ListUsersVariablesBuilder(this._dataConnect);
+  final FirebaseDataConnect _dataConnect;
+  Deserializer<ListUsersData> dataDeserializer = (String json) =>
+      ListUsersData.fromJson(jsonDecode(json) as Map<String, dynamic>);
 
-    final ListUsersData otherTyped = other as ListUsersData;
-    return users == otherTyped.users;
-    
-  }
-  @override
-  int get hashCode => users.hashCode;
-  
+  Future<QueryResult<ListUsersData, void>> execute({QueryFetchPolicy fetchPolicy = QueryFetchPolicy.preferCache}) =>
+      ref().execute(fetchPolicy: fetchPolicy);
 
-  Map<String, dynamic> toJson() {
-    Map<String, dynamic> json = {};
-    json['users'] = users.map((e) => e.toJson()).toList();
-    return json;
-  }
-
-  ListUsersData({
-    required this.users,
-  });
+  QueryRef<ListUsersData, void> ref() => _dataConnect.query('ListUsers', dataDeserializer, emptySerializer, null);
 }
-

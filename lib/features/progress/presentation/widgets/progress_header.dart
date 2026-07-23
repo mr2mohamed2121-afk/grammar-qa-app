@@ -1,35 +1,30 @@
 import 'package:flutter/material.dart';
-import '../../../../core/utils/app_colors.dart';
+import 'package:grammar_qa_app/core/utils/app_colors.dart';
 
 class ProgressHeader extends StatelessWidget {
+
+  const ProgressHeader({
+    required this.userName, required this.totalPoints, required this.streakDays, required this.energy, required this.maxEnergy, super.key,
+  });
   final String userName;
   final int totalPoints;
   final int streakDays;
   final int energy;
   final int maxEnergy;
 
-  const ProgressHeader({
-    Key? key,
-    required this.userName,
-    required this.totalPoints,
-    required this.streakDays,
-    required this.energy,
-    required this.maxEnergy,
-  }) : super(key: key);
-
   @override
   Widget build(BuildContext context) {
     final energyPercentage = energy / maxEnergy;
 
     return Container(
-      padding: const EdgeInsets.all(20.0),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.all(20),
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [AppColors.primary, AppColors.primaryDark],
         ),
-        borderRadius: const BorderRadius.only(
+        borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(32),
           bottomRight: Radius.circular(32),
         ),
@@ -56,22 +51,23 @@ class ProgressHeader extends StatelessWidget {
                     Text(
                       'استمر في التعلم!',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 14,
                       ),
                     ),
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
+                    color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     children: [
                       const Icon(Icons.local_fire_department,
-                          color: Colors.orange, size: 20),
+                          color: Colors.orange, size: 20,),
                       const SizedBox(width: 4),
                       Text(
                         '$streakDays أيام',
@@ -117,14 +113,14 @@ class ProgressHeader extends StatelessWidget {
                     Text(
                       'الطاقة',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 12,
                       ),
                     ),
                     Text(
                       '$energy / $maxEnergy',
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 12,
                       ),
                     ),
@@ -135,7 +131,7 @@ class ProgressHeader extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
                     value: energyPercentage,
-                    backgroundColor: Colors.white.withOpacity(0.2),
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
                     valueColor: AlwaysStoppedAnimation<Color>(
                       energyPercentage > 0.5 ? Colors.green : Colors.orange,
                     ),
@@ -155,11 +151,10 @@ class ProgressHeader extends StatelessWidget {
     required String value,
     required String label,
     required Color color,
-  }) {
-    return Container(
+  }) => Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
+        color: Colors.white.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -180,7 +175,7 @@ class ProgressHeader extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
+                  color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 12,
                 ),
               ),
@@ -189,5 +184,4 @@ class ProgressHeader extends StatelessWidget {
         ],
       ),
     );
-  }
 }

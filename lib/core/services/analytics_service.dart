@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 
 /// خدمة التحليلات - 20+ Event
 class AnalyticsService {
-  static final AnalyticsService _instance = AnalyticsService._internal();
   factory AnalyticsService() => _instance;
   AnalyticsService._internal();
+  static final AnalyticsService _instance = AnalyticsService._internal();
 
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
 
@@ -19,12 +19,13 @@ class AnalyticsService {
     String? level,
   }) async {
     await _analytics.setUserId(id: userId);
-    
+
     if (userType != null) {
       await _analytics.setUserProperty(name: 'user_type', value: userType);
     }
     if (subscriptionPlan != null) {
-      await _analytics.setUserProperty(name: 'subscription', value: subscriptionPlan);
+      await _analytics.setUserProperty(
+          name: 'subscription', value: subscriptionPlan,);
     }
     if (level != null) {
       await _analytics.setUserProperty(name: 'current_level', value: level);

@@ -1,42 +1,41 @@
-
 import 'package:equatable/equatable.dart';
 
-abstract class Failure extends Equatable {
-  final String message;
-  const Failure(this.message);
-
-  @override
-  List<Object> get props => [message];
-}
-
-class ServerFailure extends Failure {
-  const ServerFailure(String message) : super(message);
-}
-
-class CacheFailure extends Failure {
-  const CacheFailure(String message) : super(message);
-}
-
-class NetworkFailure extends Failure {
-  const NetworkFailure(String message) : super(message);
-}
-
-class AuthFailure extends Failure {
-  const AuthFailure(String message) : super(message);
-}
-
-class PaymentFailure extends Failure {
-  const PaymentFailure(String message) : super(message);
-}
-
 class AdFailure extends Failure {
-  const AdFailure(String message) : super(message);
+  const AdFailure(super.message);
 }
 
 class AdminFailure extends Failure {
-  const AdminFailure(String message) : super(message);
+  const AdminFailure(super.message);
+}
+
+class AuthFailure extends Failure {
+  const AuthFailure(super.message);
+}
+
+class CacheFailure extends Failure {
+  const CacheFailure(super.message);
+}
+
+abstract class Failure extends Equatable {
+  const Failure(this.message);
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class NetworkFailure extends Failure {
+  const NetworkFailure(super.message);
+}
+
+class PaymentFailure extends Failure {
+  const PaymentFailure(super.message);
+}
+
+class ServerFailure extends Failure {
+  const ServerFailure(super.message);
 }
 
 class ValidationFailure extends Failure {
-  const ValidationFailure(String message) : super(message);
+  const ValidationFailure(super.message);
 }

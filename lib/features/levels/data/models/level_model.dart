@@ -1,6 +1,6 @@
-import '../../domain/entities/level_entity.dart';
-import 'lesson_model.dart';
-import 'quiz_model.dart';
+import 'package:grammar_qa_app/features/levels/data/models/lesson_model.dart';
+import 'package:grammar_qa_app/features/levels/data/models/quiz_model.dart';
+import 'package:grammar_qa_app/features/levels/domain/entities/level_entity.dart';
 
 class LevelModel extends LevelEntity {
   const LevelModel({
@@ -16,8 +16,7 @@ class LevelModel extends LevelEntity {
     super.progress,
   });
 
-  factory LevelModel.fromJson(Map<String, dynamic> json) {
-    return LevelModel(
+  factory LevelModel.fromJson(Map<String, dynamic> json) => LevelModel(
       id: json['id'] as int,
       title: json['title'] as String,
       description: json['description'] as String,
@@ -31,10 +30,8 @@ class LevelModel extends LevelEntity {
       isUnlocked: json['is_unlocked'] as bool? ?? false,
       progress: (json['progress'] as num?)?.toDouble() ?? 0.0,
     );
-  }
 
-  Map<String, dynamic> toJson() {
-    return {
+  Map<String, dynamic> toJson() => {
       'id': id,
       'title': title,
       'description': description,
@@ -46,7 +43,6 @@ class LevelModel extends LevelEntity {
       'is_unlocked': isUnlocked,
       'progress': progress,
     };
-  }
 
   LevelModel copyWithModel({
     int? id,
@@ -59,8 +55,7 @@ class LevelModel extends LevelEntity {
     QuizModel? quiz,
     bool? isUnlocked,
     double? progress,
-  }) {
-    return LevelModel(
+  }) => LevelModel(
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -72,5 +67,4 @@ class LevelModel extends LevelEntity {
       isUnlocked: isUnlocked ?? this.isUnlocked,
       progress: progress ?? this.progress,
     );
-  }
 }

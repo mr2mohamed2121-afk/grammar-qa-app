@@ -1,24 +1,19 @@
 import 'package:flutter/material.dart';
 
 class AchievementBadge extends StatelessWidget {
+
+  const AchievementBadge({
+    required this.title, required this.icon, required this.isUnlocked, required this.points, super.key,
+    this.onTap,
+  });
   final String title;
   final String icon;
   final bool isUnlocked;
   final int points;
   final VoidCallback? onTap;
 
-  const AchievementBadge({
-    Key? key,
-    required this.title,
-    required this.icon,
-    required this.isUnlocked,
-    required this.points,
-    this.onTap,
-  }) : super(key: key);
-
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
+  Widget build(BuildContext context) => GestureDetector(
       onTap: onTap,
       child: Container(
         width: 80,
@@ -73,5 +68,4 @@ class AchievementBadge extends StatelessWidget {
         ),
       ),
     );
-  }
 }

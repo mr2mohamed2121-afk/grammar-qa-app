@@ -1,21 +1,18 @@
-
 import 'package:flutter/material.dart';
 
 class ErrorWidget extends StatelessWidget {
+
+  const ErrorWidget({
+    required this.message, super.key,
+    this.onRetry,
+    this.icon = Icons.error_outline,
+  });
   final String message;
   final VoidCallback? onRetry;
   final IconData icon;
 
-  const ErrorWidget({
-    super.key,
-    required this.message,
-    this.onRetry,
-    this.icon = Icons.error_outline,
-  });
-
   @override
-  Widget build(BuildContext context) {
-    return Center(
+  Widget build(BuildContext context) => Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -56,5 +53,4 @@ class ErrorWidget extends StatelessWidget {
         ),
       ),
     );
-  }
 }

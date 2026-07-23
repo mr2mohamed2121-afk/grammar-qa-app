@@ -1,23 +1,19 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
 class ResultScreen extends StatefulWidget {
+
+  const ResultScreen({
+    required this.score, required this.totalQuestions, required this.userAnswers, required this.category, required this.level, super.key,
+  });
   final int score;
   final int totalQuestions;
   final List<Map<String, dynamic>> userAnswers;
   final String category;
   final String level;
-
-  const ResultScreen({
-    super.key,
-    required this.score,
-    required this.totalQuestions,
-    required this.userAnswers,
-    required this.category,
-    required this.level,
-  });
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -26,6 +22,9 @@ class ResultScreen extends StatefulWidget {
 class _ResultScreenState extends State<ResultScreen> {
   bool _saving = false;
   bool _saved = false;
+
+  // ✅ استخدم GetIt بدل FirebaseFirestore.instance المباشر
+  final FirebaseFirestore _firestore = GetIt.I<FirebaseFirestore>();
 
   double get _percentage => (widget.score / (widget.totalQuestions * 10)) * 100;
   bool get _passed => _percentage >= 60;
@@ -56,7 +55,8 @@ class _ResultScreenState extends State<ResultScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        await FirebaseFirestore.instance.collection('quiz_results').add({
+        // ✅ استخدم _firestore من GetIt
+        await _firestore.collection('quiz_results').add({
           'userId': user.uid,
           'userEmail': user.email,
           'score': widget.score,
@@ -91,8 +91,7 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return WillPopScope(
+  Widget build(BuildContext context) => WillPopScope(
       onWillPop: () async {
         Navigator.popUntil(context, (route) => route.isFirst);
         return false;
@@ -108,8 +107,10 @@ class _ResultScreenState extends State<ResultScreen> {
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Color(0xFFD4AF37)),
-                      onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+                      icon: const Icon(Icons.arrow_back,
+                          color: Color(0xFFD4AF37),),
+                      onPressed: () =>
+                          Navigator.popUntil(context, (route) => route.isFirst),
                     ),
                     const Expanded(
                       child: Text(
@@ -142,7 +143,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     boxShadow: [
                       BoxShadow(
                         color: (_passed ? const Color(0xFFD4AF37) : Colors.red)
-                            .withOpacity(0.4),
+                            .withValues(alpha: 0.4),
                         blurRadius: 20,
                         spreadRadius: 5,
                       ),
@@ -163,7 +164,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       Text(
                         _grade,
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           fontSize: 16,
                           fontFamily: 'Cairo',
                         ),
@@ -180,7 +181,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     color: const Color(0xFF16213E),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: const Color(0xFFD4AF37).withOpacity(0.3),
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.3),
                     ),
                   ),
                   child: Column(
@@ -229,12 +230,11 @@ class _ResultScreenState extends State<ResultScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: _passed
-                        ? Colors.green.withOpacity(0.15)
-                        : Colors.red.withOpacity(0.15),
+                        ? Colors.green.withValues(alpha: 0.15)
+                        : Colors.red.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _passed ? Colors.green : Colors.red,
-                      width: 1,
                     ),
                   ),
                   child: Row(
@@ -290,12 +290,13 @@ class _ResultScreenState extends State<ResultScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                      const Icon(Icons.check_circle,
+                          color: Colors.green, size: 20,),
                       const SizedBox(width: 8),
                       Text(
                         'تم حفظ النتيجة بنجاح',
                         style: TextStyle(
-                          color: Colors.green.withOpacity(0.8),
+                          color: Colors.green.withValues(alpha: 0.8),
                           fontFamily: 'Cairo',
                         ),
                       ),
@@ -307,7 +308,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () => _showReviewDialog(),
+                    onPressed: _showReviewDialog,
                     icon: const Icon(Icons.replay),
                     label: const Text(
                       'مراجعة الإجابات',
@@ -361,7 +362,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 Text(
                   'تم الإنجاز: ${DateFormat('yyyy/MM/dd - HH:mm').format(DateTime.now())}',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
+                    color: Colors.white.withValues(alpha: 0.5),
                     fontSize: 12,
                     fontFamily: 'Cairo',
                   ),
@@ -372,20 +373,18 @@ class _ResultScreenState extends State<ResultScreen> {
         ),
       ),
     );
-  }
 
   Widget _buildScoreRow(
     String label,
     String value,
     IconData icon,
     Color color,
-  ) {
-    return Row(
+  ) => Row(
       children: [
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.2),
+            color: color.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: color, size: 20),
@@ -412,7 +411,6 @@ class _ResultScreenState extends State<ResultScreen> {
         ),
       ],
     );
-  }
 
   void _showReviewDialog() {
     showModalBottomSheet(
@@ -427,8 +425,7 @@ class _ResultScreenState extends State<ResultScreen> {
         maxChildSize: 0.9,
         minChildSize: 0.5,
         expand: false,
-        builder: (context, scrollController) {
-          return Container(
+        builder: (context, scrollController) => Container(
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
@@ -459,9 +456,11 @@ class _ResultScreenState extends State<ResultScreen> {
                       final answer = widget.userAnswers[index];
                       final isCorrect = answer['isCorrect'] as bool? ?? false;
                       final userAnswer = answer['userAnswer'] as String? ?? '';
-                      final correctAnswer = answer['correctAnswer'] as String? ?? '';
+                      final correctAnswer =
+                          answer['correctAnswer'] as String? ?? '';
                       final question = answer['question'] as String? ?? '';
-                      final explanation = answer['explanation'] as String? ?? '';
+                      final explanation =
+                          answer['explanation'] as String? ?? '';
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -471,7 +470,6 @@ class _ResultScreenState extends State<ResultScreen> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isCorrect ? Colors.green : Colors.red,
-                            width: 1,
                           ),
                         ),
                         child: Column(
@@ -486,14 +484,15 @@ class _ResultScreenState extends State<ResultScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isCorrect
-                                        ? Colors.green.withOpacity(0.2)
-                                        : Colors.red.withOpacity(0.2),
+                                        ? Colors.green.withValues(alpha: 0.2)
+                                        : Colors.red.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     'س ${index + 1}',
                                     style: TextStyle(
-                                      color: isCorrect ? Colors.green : Colors.red,
+                                      color:
+                                          isCorrect ? Colors.green : Colors.red,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,
                                     ),
@@ -539,7 +538,8 @@ class _ResultScreenState extends State<ResultScreen> {
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFD4AF37).withOpacity(0.1),
+                                  color:
+                                      const Color(0xFFD4AF37).withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -560,8 +560,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 ),
               ],
             ),
-          );
-        },
+          ),
       ),
     );
   }

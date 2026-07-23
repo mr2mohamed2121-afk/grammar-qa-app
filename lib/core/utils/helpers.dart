@@ -1,17 +1,12 @@
-
-import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class Helpers {
   // Format date
-  static String formatDate(DateTime date, {String pattern = 'yyyy-MM-dd'}) {
-    return DateFormat(pattern, 'ar').format(date);
-  }
+  static String formatDate(DateTime date, {String pattern = 'yyyy-MM-dd'}) => DateFormat(pattern, 'ar').format(date);
 
   // Format time
-  static String formatTime(DateTime time) {
-    return DateFormat('hh:mm a', 'ar').format(time);
-  }
+  static String formatTime(DateTime time) => DateFormat('hh:mm a', 'ar').format(time);
 
   // Format relative time (e.g., "2 hours ago")
   static String formatRelativeTime(DateTime date) {
@@ -36,22 +31,16 @@ class Helpers {
   }
 
   // Format number with commas
-  static String formatNumber(int number) {
-    return NumberFormat('#,###').format(number);
-  }
+  static String formatNumber(int number) => NumberFormat('#,###').format(number);
 
   // Format currency
-  static String formatCurrency(double amount, {String currency = 'EGP'}) {
-    return NumberFormat.currency(
-      symbol: currency == 'EGP' ? 'ج.م' : '\$',
+  static String formatCurrency(double amount, {String currency = 'EGP'}) => NumberFormat.currency(
+      symbol: currency == 'EGP' ? 'ج.م' : r'$',
       decimalDigits: 2,
     ).format(amount);
-  }
 
   // Format percentage
-  static String formatPercentage(double value) {
-    return '${(value * 100).toStringAsFixed(1)}%';
-  }
+  static String formatPercentage(double value) => '${(value * 100).toStringAsFixed(1)}%';
 
   // Get initials from name
   static String getInitials(String name) {
@@ -84,7 +73,7 @@ class Helpers {
       Colors.blueGrey,
     ];
 
-    int hash = 0;
+    var hash = 0;
     for (var i = 0; i < name.length; i++) {
       hash = name.codeUnitAt(i) + ((hash << 5) - hash);
     }
@@ -93,7 +82,7 @@ class Helpers {
 
   // Calculate accuracy percentage
   static double calculateAccuracy(int correct, int total) {
-    if (total == 0) return 0.0;
+    if (total == 0) return 0;
     return (correct / total) * 100;
   }
 
@@ -200,20 +189,23 @@ class Helpers {
   }
 
   // Map value from one range to another
-  static double mapRange(double value, double fromMin, double fromMax, double toMin, double toMax) {
-    return (value - fromMin) * (toMax - toMin) / (fromMax - fromMin) + toMin;
-  }
+  static double mapRange(double value, double fromMin, double fromMax,
+      double toMin, double toMax,) => (value - fromMin) * (toMax - toMin) / (fromMax - fromMin) + toMin;
 
   // Check if date is today
   static bool isToday(DateTime date) {
     final now = DateTime.now();
-    return date.year == now.year && date.month == now.month && date.day == now.day;
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
   }
 
   // Check if date is yesterday
   static bool isYesterday(DateTime date) {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    return date.year == yesterday.year && date.month == yesterday.month && date.day == yesterday.day;
+    return date.year == yesterday.year &&
+        date.month == yesterday.month &&
+        date.day == yesterday.day;
   }
 
   // Get greeting based on time

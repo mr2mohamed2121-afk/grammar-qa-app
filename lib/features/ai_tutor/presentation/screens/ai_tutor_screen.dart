@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../../ai_tutor/data/services/ai_tutor_service.dart';
+import 'package:get_it/get_it.dart';
+import 'package:grammar_qa_app/core/services/gemini_service.dart';
+import 'package:grammar_qa_app/core/services/openai_service.dart';
 
 class AiTutorScreen extends StatefulWidget {
   const AiTutorScreen({super.key});
@@ -12,11 +16,14 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final List<Map<String, dynamic>> _messages = [];
-  final AiTutorService _aiService = AiTutorService();
 
+  final GeminiService _geminiService = GetIt.instance<GeminiService>();
+  final OpenAIService _openaiService = GetIt.instance<OpenAIService>();
+
+  bool _useGemini = true;
   bool _isLoading = false;
-  bool _isConnected = true;
-  bool _isUsingProxy = true;
+  bool _isGeminiConnected = false;
+  bool _isOpenAIConnected = false;
 
   final List<String> _quickQuestions = [
     'ما هو المبتدأ والخبر؟',
@@ -24,22 +31,18 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
     'ما الفرق بين المفعول به والمفعول المطلق؟',
     'شرح كان وأخواتها',
     'ما هي علامات الإعراب؟',
-    'كيف أفرق بين الماضي والمضارع؟',
-    'ما هو التمييز؟',
-    'شرح الاستعارة التصريحية',
   ];
 
   @override
   void initState() {
     super.initState();
-    _checkConnection();
+    unawaited(_checkConnections());
   }
 
-  Future<void> _checkConnection() async {
-    final isHealthy = await _aiService.healthCheck();
+  Future<void> _checkConnections() async {
     setState(() {
-      _isConnected = isHealthy;
-      _isUsingProxy = isHealthy;
+      _isGeminiConnected = _geminiService.isInitialized;
+      _isOpenAIConnected = _openaiService.isInitialized;
     });
   }
 
@@ -51,7 +54,9 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
   }
 
   Future<void> _sendMessage(String message) async {
-    if (message.trim().isEmpty) return;
+    if (message.trim().isEmpty) {
+      return;
+    }
 
     setState(() {
       _messages.add({
@@ -63,52 +68,79 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
     });
 
     _messageController.clear();
-    _scrollToBottom();
+    unawaited(_scrollToBottom());
+
+    var response = '';
+    var usedAI = '';
+    var isError = false;
 
     try {
-      final response = await _aiService.chat(
-        message,
-        _messages.where((m) => m['role'] != 'system').toList(),
-      );
-
-      setState(() {
-        _messages.add({
-          'role': 'assistant',
-          'content': response,
-          'timestamp': DateTime.now(),
-        });
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _messages.add({
-          'role': 'assistant',
-          'content': 'عذراً، $e',
-          'timestamp': DateTime.now(),
-          'isError': true,
-        });
-        _isLoading = false;
-      });
+      if (_useGemini && _isGeminiConnected) {
+        response = await _geminiService.generateContent(message);
+        usedAI = 'Gemini';
+      } else if (_isOpenAIConnected) {
+        response = await _openaiService.generateContent(message);
+        usedAI = 'OpenAI';
+      } else if (_isGeminiConnected) {
+        response = await _geminiService.generateContent(message);
+        usedAI = 'Gemini (fallback)';
+      } else if (_isOpenAIConnected) {
+        response = await _openaiService.generateContent(message);
+        usedAI = 'OpenAI (fallback)';
+      } else {
+        response =
+            'لا توجد خدمة AI متاحة. استخدم وضع المكتبة الرقمية من القائمة الرئيسية.';
+        isError = true;
+      }
+    } on Exception catch (_) {
+      debugPrint('Primary AI failed');
+      try {
+        if (_useGemini && _isOpenAIConnected) {
+          response = await _openaiService.generateContent(message);
+          usedAI = 'OpenAI (fallback)';
+        } else if (!_useGemini && _isGeminiConnected) {
+          response = await _geminiService.generateContent(message);
+          usedAI = 'Gemini (fallback)';
+        } else {
+          response = 'عذراً، خدمة AI غير متاحة. استخدم وضع المكتبة الرقمية.';
+          isError = true;
+        }
+      } on Exception catch (_) {
+        debugPrint('Fallback AI also failed');
+        response = 'عذراً، خدمة AI غير متاحة. استخدم وضع المكتبة الرقمية.';
+        isError = true;
+      }
     }
 
-    _scrollToBottom();
+    setState(() {
+      _messages.add({
+        'role': 'assistant',
+        'content': response,
+        'timestamp': DateTime.now(),
+        'ai': usedAI,
+        'isError': isError,
+      });
+      _isLoading = false;
+    });
+
+    unawaited(_scrollToBottom());
   }
 
-  void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+  Future<void> _scrollToBottom() async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    if (_scrollController.hasClients) {
+      await _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
+
+  void _toggleAI() => setState(() => _useGemini = !_useGemini);
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
       appBar: AppBar(
         title: Row(
@@ -144,16 +176,18 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                       height: 8,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: _isConnected ? Colors.green : Colors.red,
+                        color: _useGemini
+                            ? (_isGeminiConnected ? Colors.green : Colors.red)
+                            : (_isOpenAIConnected ? Colors.green : Colors.red),
                       ),
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      _isConnected 
-                        ? (_isUsingProxy ? 'متصل (آمن)' : 'متصل')
-                        : 'وضع محلي',
+                      _useGemini ? 'Gemini' : 'OpenAI',
                       style: TextStyle(
-                        color: _isConnected ? Colors.green : Colors.orange,
+                        color: _useGemini
+                            ? (_isGeminiConnected ? Colors.green : Colors.red)
+                            : (_isOpenAIConnected ? Colors.green : Colors.red),
                         fontSize: 12,
                         fontFamily: 'Cairo',
                       ),
@@ -166,34 +200,54 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
         ),
         backgroundColor: const Color(0xFF0D0D0D),
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
         actions: [
+          TextButton.icon(
+            onPressed: _toggleAI,
+            icon: Icon(
+              Icons.swap_horiz,
+              color: _useGemini ? const Color(0xFFD4AF37) : Colors.blue,
+            ),
+            label: Text(
+              _useGemini ? 'OpenAI' : 'Gemini',
+              style: TextStyle(
+                color: _useGemini ? const Color(0xFFD4AF37) : Colors.blue,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: Color(0xFFD4AF37)),
-            onPressed: _checkConnection,
+            onPressed: () => unawaited(_checkConnections()),
             tooltip: 'إعادة الاتصال',
           ),
         ],
       ),
       body: Column(
         children: [
-          if (!_isConnected)
+          if (!_isGeminiConnected && !_isOpenAIConnected)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
-              color: Colors.orange.withOpacity(0.2),
+              color: Colors.red.withValues(alpha: 0.2),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.warning_amber, color: Colors.orange, size: 18),
+                  Icon(Icons.error, color: Colors.red, size: 18),
                   SizedBox(width: 8),
-                  Text(
-                    'وضع محلي - الردود قد تكون أبطأ',
-                    style: TextStyle(color: Colors.orange, fontFamily: 'Cairo'),
+                  Expanded(
+                    child: Text(
+                      'لا توجد خدمة AI متصلة - استخدم وضع المكتبة الرقمية من القائمة الرئيسية',
+                      style: TextStyle(color: Colors.red, fontFamily: 'Cairo'),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ],
               ),
             ),
-
           if (_messages.isEmpty)
             Expanded(
               child: SingleChildScrollView(
@@ -208,15 +262,9 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                           colors: [Color(0xFF9C27B0), Color(0xFF673AB7)],
                         ),
                         borderRadius: BorderRadius.circular(30),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF9C27B0).withOpacity(0.4),
-                            blurRadius: 30,
-                            spreadRadius: 10,
-                          ),
-                        ],
                       ),
-                      child: const Icon(Icons.smart_toy, size: 50, color: Colors.white),
+                      child: const Icon(Icons.smart_toy,
+                          size: 50, color: Colors.white),
                     ),
                     const SizedBox(height: 20),
                     const Text(
@@ -238,6 +286,16 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'مستخدم: ${_useGemini ? "Gemini" : "OpenAI"}',
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 14,
+                        fontFamily: 'Cairo',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 30),
                     const Text(
                       'أسئلة شائعة:',
@@ -251,17 +309,16 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: _quickQuestions.map((question) {
-                        return ActionChip(
+                      children: _quickQuestions.map((question) => ActionChip(
                           label: Text(
                             question,
-                            style: const TextStyle(fontFamily: 'Cairo', fontSize: 12),
+                            style: const TextStyle(
+                                fontFamily: 'Cairo', fontSize: 12),
                           ),
                           backgroundColor: const Color(0xFF2A2A2A),
                           side: const BorderSide(color: Color(0xFF9C27B0)),
-                          onPressed: () => _sendMessage(question),
-                        );
-                      }).toList(),
+                          onPressed: () => unawaited(_sendMessage(question)),
+                        )).toList(),
                     ),
                   ],
                 ),
@@ -273,12 +330,9 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                 controller: _scrollController,
                 padding: const EdgeInsets.all(16),
                 itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  return _buildMessageBubble(_messages[index]);
-                },
+                itemBuilder: (context, index) => _buildMessageBubble(_messages[index]),
               ),
             ),
-
           if (_isLoading)
             Padding(
               padding: const EdgeInsets.all(16),
@@ -293,35 +347,39 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.smart_toy, size: 16, color: Colors.white),
+                    child: const Icon(Icons.smart_toy,
+                        size: 16, color: Colors.white),
                   ),
                   const SizedBox(width: 12),
                   const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD4AF37)),
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Color(0xFFD4AF37)),
                   ),
                   const SizedBox(width: 12),
                   const Text(
-                    'أستاذ النحو يفكر...',
-                    style: TextStyle(color: Colors.white54, fontFamily: 'Cairo'),
+                    'يفكر...',
+                    style: TextStyle(
+                        color: Colors.white54, fontFamily: 'Cairo'),
                   ),
                 ],
               ),
             ),
-
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: const Color(0xFF1A1A1A),
-              border: Border(top: BorderSide(color: Colors.white.withOpacity(0.1))),
+              border:
+                  Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _messageController,
-                    style: const TextStyle(color: Colors.white, fontFamily: 'Cairo'),
+                    style: const TextStyle(
+                        color: Colors.white, fontFamily: 'Cairo'),
                     decoration: InputDecoration(
                       hintText: 'اكتب سؤالك هنا...',
                       hintStyle: const TextStyle(color: Colors.white38),
@@ -331,14 +389,15 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                         borderRadius: BorderRadius.circular(25),
                         borderSide: BorderSide.none,
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 14),
                     ),
                     textInputAction: TextInputAction.send,
-                    onSubmitted: (value) => _sendMessage(value),
+                    onSubmitted: (value) => unawaited(_sendMessage(value)),
                   ),
                 ),
                 const SizedBox(width: 12),
-                Container(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFF9C27B0), Color(0xFF673AB7)],
@@ -346,7 +405,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
                     borderRadius: BorderRadius.circular(25),
                   ),
                   child: IconButton(
-                    onPressed: () => _sendMessage(_messageController.text),
+                    onPressed: () => unawaited(_sendMessage(_messageController.text)),
                     icon: const Icon(Icons.send, color: Colors.white),
                   ),
                 ),
@@ -356,7 +415,6 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
         ],
       ),
     );
-  }
 
   Widget _buildMessageBubble(Map<String, dynamic> message) {
     final isUser = message['role'] == 'user';
@@ -372,17 +430,27 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
         ),
         decoration: BoxDecoration(
           gradient: isUser
-              ? const LinearGradient(colors: [Color(0xFFD4AF37), Color(0xFF8B6914)])
+              ? const LinearGradient(
+                  colors: [Color(0xFFD4AF37), Color(0xFF8B6914)],
+                )
               : isError
-                  ? LinearGradient(colors: [Colors.red.withOpacity(0.3), Colors.red.withOpacity(0.1)])
-                  : const LinearGradient(colors: [Color(0xFF2A2A2A), Color(0xFF1A1A1A)]),
+                  ? LinearGradient(colors: [
+                      Colors.red.withValues(alpha: 0.3),
+                      Colors.red.withValues(alpha: 0.1),
+                    ])
+                  : const LinearGradient(
+                      colors: [Color(0xFF2A2A2A), Color(0xFF1A1A1A)],
+                    ),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
             bottomLeft: Radius.circular(isUser ? 20 : 4),
             bottomRight: Radius.circular(isUser ? 4 : 20),
           ),
-          border: !isUser ? Border.all(color: isError ? Colors.red : const Color(0xFF9C27B0), width: 1) : null,
+          border: !isUser
+              ? Border.all(
+                  color: isError ? Colors.red : const Color(0xFF9C27B0))
+              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,7 +477,7 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              message['content'],
+              message['content'] as String,
               style: TextStyle(
                 color: isUser ? Colors.black : Colors.white,
                 fontFamily: 'Cairo',
@@ -419,10 +487,12 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              _formatTime(message['timestamp']),
+              _formatTime(message['timestamp'] as DateTime),
               style: TextStyle(
                 fontSize: 10,
-                color: isUser ? Colors.black.withOpacity(0.5) : Colors.white.withOpacity(0.4),
+                color: isUser
+                    ? Colors.black.withValues(alpha: 0.5)
+                    : Colors.white.withValues(alpha: 0.4),
               ),
             ),
           ],
@@ -431,7 +501,6 @@ class _AiTutorScreenState extends State<AiTutorScreen> {
     );
   }
 
-  String _formatTime(DateTime time) {
-    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-  }
+  String _formatTime(DateTime time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 }

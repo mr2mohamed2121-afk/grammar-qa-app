@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+import 'package:grammar_qa_app/features/leaderboard/models/leaderboard_entry.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -11,108 +13,188 @@ class LeaderboardScreen extends StatefulWidget {
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   String _selectedPeriod = 'all'; // all, week, month
 
+  // ✅ استخدم GetIt بدل FirebaseFirestore.instance المباشر
+  final FirebaseFirestore _firestore = GetIt.I<FirebaseFirestore>();
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1A2E),
-      appBar: AppBar(
-        title: const Text(
-          'لوحة المتصدرين',
-          style: TextStyle(
-            color: Colors.white,
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.bold,
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF1A1A2E),
+    appBar: AppBar(
+      title: const Text(
+        'لوحة المتصدرين',
+        style: TextStyle(color: Colors.white, fontFamily: 'Cairo', fontWeight: FontWeight.bold),
+      ),
+      centerTitle: true,
+      backgroundColor: const Color(0xFF1E3A5F),
+      iconTheme: const IconThemeData(color: Colors.white),
+    ),
+    body: Column(
+      children: [
+        // Period Selector
+        Container(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(child: _buildPeriodButton('الكل', 'all')),
+              const SizedBox(width: 8),
+              Expanded(child: _buildPeriodButton('الأسبوع', 'week')),
+              const SizedBox(width: 8),
+              Expanded(child: _buildPeriodButton('الشهر', 'month')),
+            ],
           ),
         ),
-        centerTitle: true,
-        backgroundColor: const Color(0xFF1E3A5F),
-        iconTheme: const IconThemeData(color: Colors.white),
+
+        // Leaderboard List
+        Expanded(
+          child: StreamBuilder<QuerySnapshot>(
+            stream: _getLeaderboardStream(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text('خطأ: ${snapshot.error}', style: const TextStyle(color: Colors.white)),
+                );
+              }
+
+              if (!snapshot.hasData) {
+                return const Center(
+                  child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37))),
+                );
+              }
+
+              final docs = snapshot.data!.docs;
+
+              if (docs.isEmpty) {
+                return const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.emoji_events, size: 64, color: Colors.white24),
+                      SizedBox(height: 16),
+                      Text(
+                        'لا توجد نتائج بعد',
+                        style: TextStyle(color: Colors.white70, fontFamily: 'Cairo', fontSize: 18),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  // ✅ استخدم LeaderboardEntry model
+                  final entry = LeaderboardEntry.fromDocumentSnapshot(docs[index]);
+                  return _buildLeaderboardItem(
+                    rank: index + 1,
+                    name: entry.userName,
+                    score: entry.totalScore,
+                    quizzes: entry.totalQuizzes,
+                    average: entry.averageScore,
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildLeaderboardItem({
+    required int rank,
+    required String name,
+    required int score,
+    required int quizzes,
+    required double average,
+  }) {
+    Color rankColor;
+    IconData? rankIcon;
+
+    switch (rank) {
+      case 1:
+        rankColor = const Color(0xFFD4AF37); // Gold
+        rankIcon = Icons.emoji_events;
+      case 2:
+        rankColor = Colors.grey.shade400; // Silver
+        rankIcon = Icons.emoji_events;
+      case 3:
+        rankColor = const Color(0xFFCD7F32); // Bronze
+        rankIcon = Icons.emoji_events;
+      default:
+        rankColor = Colors.white70;
+        rankIcon = null;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF16213E),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: rank <= 3 ? rankColor.withValues(alpha: 0.5) : Colors.transparent,
+          width: rank <= 3 ? 2 : 0,
+        ),
       ),
-      body: Column(
+      child: Row(
         children: [
-          // Period Selector
+          // Rank
           Container(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: rank <= 3 ? rankColor.withValues(alpha: 0.2) : const Color(0xFF0F3460),
+              border: Border.all(color: rank <= 3 ? rankColor : Colors.transparent, width: 2),
+            ),
+            child: Center(
+              child: rankIcon != null
+                  ? Icon(rankIcon, color: rankColor, size: 20)
+                  : Text(
+                      '$rank',
+                      style: TextStyle(color: rankColor, fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 16),
+
+          // User Info
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: _buildPeriodButton('الكل', 'all'),
+                // ✅ FIXED: maxLines and overflow moved from TextStyle to Text
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                    fontSize: 16,
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildPeriodButton('الأسبوع', 'week'),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildPeriodButton('الشهر', 'month'),
+                const SizedBox(height: 4),
+                Text(
+                  '$quizzes اختبار | معدل ${average.toStringAsFixed(1)}%',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12, fontFamily: 'Cairo'),
                 ),
               ],
             ),
           ),
 
-          // Leaderboard List
-          Expanded(
-            child: StreamBuilder<QuerySnapshot>(
-              stream: _getLeaderboardStream(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Text(
-                      'خطأ: ${snapshot.error}',
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  );
-                }
-
-                if (!snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation(Color(0xFFD4AF37)),
-                    ),
-                  );
-                }
-
-                final docs = snapshot.data!.docs;
-
-                if (docs.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.emoji_events,
-                          size: 64,
-                          color: Colors.white24,
-                        ),
-                        SizedBox(height: 16),
-                        Text(
-                          'لا توجد نتائج بعد',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontFamily: 'Cairo',
-                            fontSize: 18,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: docs.length,
-                  itemBuilder: (context, index) {
-                    final data = docs[index].data() as Map<String, dynamic>;
-                    return _buildLeaderboardItem(
-                      rank: index + 1,
-                      name: data['userName'] ?? data['userEmail'] ?? 'مستخدم',
-                      score: data['totalScore'] ?? 0,
-                      quizzes: data['totalQuizzes'] ?? 0,
-                      average: data['averagePercentage'] ?? 0.0,
-                    );
-                  },
-                );
-              },
+          // Score
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFD4AF37).withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '$score',
+              style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 18),
             ),
           ),
         ],
@@ -129,9 +211,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         decoration: BoxDecoration(
           color: isSelected ? const Color(0xFFD4AF37) : const Color(0xFF16213E),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? const Color(0xFFD4AF37) : Colors.white24,
-          ),
+          border: Border.all(color: isSelected ? const Color(0xFFD4AF37) : Colors.white24),
         ),
         child: Text(
           label,
@@ -147,10 +227,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   }
 
   Stream<QuerySnapshot> _getLeaderboardStream() {
-    Query query = FirebaseFirestore.instance
-        .collection('leaderboard')
-        .orderBy('totalScore', descending: true)
-        .limit(50);
+    Query query = _firestore.collection('leaderboard').orderBy('totalScore', descending: true).limit(50);
 
     if (_selectedPeriod == 'week') {
       final weekAgo = DateTime.now().subtract(const Duration(days: 7));
@@ -161,123 +238,5 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
 
     return query.snapshots();
-  }
-
-  Widget _buildLeaderboardItem({
-    required int rank,
-    required String name,
-    required int score,
-    required int quizzes,
-    required double average,
-  }) {
-    Color rankColor;
-    IconData? rankIcon;
-
-    switch (rank) {
-      case 1:
-        rankColor = const Color(0xFFD4AF37); // Gold
-        rankIcon = Icons.emoji_events;
-        break;
-      case 2:
-        rankColor = Colors.grey.shade400; // Silver
-        rankIcon = Icons.emoji_events;
-        break;
-      case 3:
-        rankColor = const Color(0xFFCD7F32); // Bronze
-        rankIcon = Icons.emoji_events;
-        break;
-      default:
-        rankColor = Colors.white70;
-        rankIcon = null;
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF16213E),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: rank <= 3 ? rankColor.withOpacity(0.5) : Colors.transparent,
-          width: rank <= 3 ? 2 : 0,
-        ),
-      ),
-      child: Row(
-        children: [
-          // Rank
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: rank <= 3 ? rankColor.withOpacity(0.2) : const Color(0xFF0F3460),
-              border: Border.all(
-                color: rank <= 3 ? rankColor : Colors.transparent,
-                width: 2,
-              ),
-            ),
-            child: Center(
-              child: rankIcon != null
-                  ? Icon(rankIcon, color: rankColor, size: 20)
-                  : Text(
-                      '$rank',
-                      style: TextStyle(
-                        color: rankColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 16),
-
-          // User Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Cairo',
-                    fontSize: 16,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$quizzes اختبار | معدل ${average.toStringAsFixed(1)}%',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 12,
-                    fontFamily: 'Cairo',
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Score
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFD4AF37).withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              '$score',
-              style: const TextStyle(
-                color: Color(0xFFD4AF37),
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

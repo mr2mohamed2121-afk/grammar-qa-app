@@ -41,8 +41,7 @@ class _PrivacySettingsDialogState extends State<PrivacySettingsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
+  Widget build(BuildContext context) => AlertDialog(
       backgroundColor: const Color(0xFF16213E),
       title: const Text(
         'الخصوصية',
@@ -68,8 +67,8 @@ class _PrivacySettingsDialogState extends State<PrivacySettingsDialog> {
                     ),
                   ),
                   value: _showName,
-                  onChanged: (value) => _saveName(value),
-                  activeColor: const Color(0xFFE94560),
+                  onChanged: _saveName,
+                  activeThumbColor: const Color(0xFFE94560),
                   inactiveTrackColor: Colors.grey[700],
                 ),
                 SwitchListTile(
@@ -81,8 +80,8 @@ class _PrivacySettingsDialogState extends State<PrivacySettingsDialog> {
                     ),
                   ),
                   value: _showPhoto,
-                  onChanged: (value) => _savePhoto(value),
-                  activeColor: const Color(0xFFE94560),
+                  onChanged: _savePhoto,
+                  activeThumbColor: const Color(0xFFE94560),
                   inactiveTrackColor: Colors.grey[700],
                 ),
               ],
@@ -97,5 +96,4 @@ class _PrivacySettingsDialogState extends State<PrivacySettingsDialog> {
         ),
       ],
     );
-  }
 }

@@ -1,4 +1,3 @@
-
 class AppConstants {
   // App Info
   static const String appName = 'Grammar QA';
@@ -105,9 +104,9 @@ class AppConstants {
   };
 
   // UI Constants
-  static const double defaultPadding = 16.0;
-  static const double defaultRadius = 12.0;
-  static const double cardElevation = 4.0;
+  static const double defaultPadding = 16;
+  static const double defaultRadius = 12;
+  static const double cardElevation = 4;
 
   // Animation Durations
   static const Duration shortAnimation = Duration(milliseconds: 200);
